@@ -16,7 +16,7 @@ import { useUsers } from "../../../hooks";
 export default function EditUser() {
   const navigate = useNavigate();
   const { id } = useParams();
-  const { users, updateUser } = useUsers();
+  const { users, updateUser, fetchUsers } = useUsers();
   const [submitting, setSubmitting] = useState(false);
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState({
@@ -27,6 +27,12 @@ export default function EditUser() {
     status: "active",
     password: "",
   });
+
+  // Fetch users khi component mount
+  useEffect(() => {
+    fetchUsers();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     const user = users.find((u) => u.id === parseInt(id));

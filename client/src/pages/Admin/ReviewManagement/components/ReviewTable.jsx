@@ -6,6 +6,9 @@ import {
   Clock,
   Trash2,
   Loader2,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
 } from "lucide-react";
 import { formatShortDate, formatTime } from "../../../../utils/dateHelpers";
 
@@ -84,6 +87,30 @@ function ExperienceBadge({ experience }) {
   );
 }
 
+function SortableHeader({ field, sortField, sortOrder, onSort, children }) {
+  const isSorted = sortField === field;
+
+  return (
+    <th
+      className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 select-none"
+      onClick={() => onSort(field)}
+    >
+      <div className="flex items-center gap-2">
+        {children}
+        {isSorted ? (
+          sortOrder === "asc" ? (
+            <ArrowUp className="h-4 w-4 text-blue-600" />
+          ) : (
+            <ArrowDown className="h-4 w-4 text-blue-600" />
+          )
+        ) : (
+          <ArrowUpDown className="h-4 w-4 text-gray-400" />
+        )}
+      </div>
+    </th>
+  );
+}
+
 export default function ReviewTable({
   reviews,
   onToggleStatus,
@@ -92,6 +119,9 @@ export default function ReviewTable({
   deleting,
   expandedId,
   onToggleExpand,
+  sortField,
+  sortOrder,
+  onSort,
 }) {
   return (
     <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
@@ -99,21 +129,46 @@ export default function ReviewTable({
         <table className="min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
             <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              <SortableHeader
+                field="user_name"
+                sortField={sortField}
+                sortOrder={sortOrder}
+                onSort={onSort}
+              >
                 Khách hàng
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              </SortableHeader>
+              <SortableHeader
+                field="service_name"
+                sortField={sortField}
+                sortOrder={sortOrder}
+                onSort={onSort}
+              >
                 Dịch vụ / Thợ
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              </SortableHeader>
+              <SortableHeader
+                field="rating"
+                sortField={sortField}
+                sortOrder={sortOrder}
+                onSort={onSort}
+              >
                 Đánh giá
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              </SortableHeader>
+              <SortableHeader
+                field="status"
+                sortField={sortField}
+                sortOrder={sortOrder}
+                onSort={onSort}
+              >
                 Trạng thái
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              </SortableHeader>
+              <SortableHeader
+                field="created_at"
+                sortField={sortField}
+                sortOrder={sortOrder}
+                onSort={onSort}
+              >
                 Ngày tạo
-              </th>
+              </SortableHeader>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 Hành động
               </th>

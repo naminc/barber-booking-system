@@ -2,8 +2,8 @@ import axiosClient from "./axiosClient";
 
 const usersApi = {
   // Lấy danh sách tất cả users
-  getAllUsers: () => {
-    return axiosClient.get("/users");
+  getAllUsers: (params) => {
+    return axiosClient.get("/users", { params });
   },
 
   // Tạo user mới
@@ -28,4 +28,3 @@ const usersApi = {
 };
 
 export default usersApi;
-

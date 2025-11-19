@@ -1,7 +1,10 @@
 const Review = require("../models/Review");
 
-exports.getAllReviews = async () => {
-  return await Review.getAll();
+exports.getAllReviews = async (options) => {
+  if (options) {
+    return await Review.getAll(options);
+  }
+  return await Review.getAllSimple();
 };
 
 exports.getReviewById = async (id) => {

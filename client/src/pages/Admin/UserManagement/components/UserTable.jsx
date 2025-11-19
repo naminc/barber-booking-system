@@ -1,4 +1,14 @@
-import { Edit, Lock, Unlock, Mail, Phone, Loader2 } from "lucide-react";
+import {
+  Edit,
+  Lock,
+  Unlock,
+  Mail,
+  Phone,
+  Loader2,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+} from "lucide-react";
 import { formatShortDate, formatTime } from "../../../../utils/dateHelpers";
 
 function RoleBadge({ role }) {
@@ -31,28 +41,85 @@ function StatusBadge({ status }) {
   );
 }
 
-export default function UserTable({ users, onEdit, onToggleStatus, toggling }) {
+function SortableHeader({ field, sortField, sortOrder, onSort, children }) {
+  const isSorted = sortField === field;
+
   return (
-    <div className="bg-white rounded-lg shadow overflow-hidden">
+    <th
+      className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 select-none"
+      onClick={() => onSort(field)}
+    >
+      <div className="flex items-center gap-2">
+        {children}
+        {isSorted ? (
+          sortOrder === "asc" ? (
+            <ArrowUp className="h-4 w-4 text-blue-600" />
+          ) : (
+            <ArrowDown className="h-4 w-4 text-blue-600" />
+          )
+        ) : (
+          <ArrowUpDown className="h-4 w-4 text-gray-400" />
+        )}
+      </div>
+    </th>
+  );
+}
+
+export default function UserTable({
+  users,
+  onEdit,
+  onToggleStatus,
+  toggling,
+  sortField,
+  sortOrder,
+  onSort,
+}) {
+  return (
+    <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
       <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
             <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              <SortableHeader
+                field="name"
+                sortField={sortField}
+                sortOrder={sortOrder}
+                onSort={onSort}
+              >
                 Người dùng
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              </SortableHeader>
+              <SortableHeader
+                field="role"
+                sortField={sortField}
+                sortOrder={sortOrder}
+                onSort={onSort}
+              >
                 Vai trò
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              </SortableHeader>
+              <SortableHeader
+                field="status"
+                sortField={sortField}
+                sortOrder={sortOrder}
+                onSort={onSort}
+              >
                 Trạng thái
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              </SortableHeader>
+              <SortableHeader
+                field="created_at"
+                sortField={sortField}
+                sortOrder={sortOrder}
+                onSort={onSort}
+              >
                 Ngày tham gia
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              </SortableHeader>
+              <SortableHeader
+                field="updated_at"
+                sortField={sortField}
+                sortOrder={sortOrder}
+                onSort={onSort}
+              >
                 Cập nhật cuối
-              </th>
+              </SortableHeader>
               <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
                 Thao tác
               </th>

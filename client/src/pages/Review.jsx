@@ -25,8 +25,8 @@ const Review = () => {
     fetchReviews,
     loading: reviewsLoading,
   } = useReviews();
-  const { services, loading: servicesLoading } = useServices();
-  const { staff, loading: staffLoading } = useStaff();
+  const { services, loading: servicesLoading, fetchServices } = useServices();
+  const { staff, loading: staffLoading, fetchStaff } = useStaff();
 
   const [form, setForm] = useState({
     staff_id: "",
@@ -42,6 +42,14 @@ const Review = () => {
   const [submitting, setSubmitting] = useState(false);
 
   const currentUser = getCurrentUser();
+
+  // Fetch data khi component mount
+  useEffect(() => {
+    fetchReviews();
+    fetchServices();
+    fetchStaff();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Filter only approved reviews
   const approvedReviews = reviews.filter(

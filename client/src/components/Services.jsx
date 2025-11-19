@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import beard from "../imgs/beard.png";
 import bottle from "../imgs/bottle.png";
 import hairDrayer from "../imgs/hair-dryer.png";
@@ -10,9 +10,15 @@ import { useServices } from "../hooks";
 
 const Services = () => {
   const navigate = useNavigate();
-  const { services, loading } = useServices();
+  const { services, loading, fetchServices } = useServices();
 
   const defaultImages = [scissors, blade, hairDrayer, bottle, beard];
+
+  // Fetch services khi component mount
+  useEffect(() => {
+    fetchServices();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const getImageUrl = (imagePath) => {
     if (!imagePath) return null;

@@ -1,14 +1,6 @@
 import { Calendar, CheckCircle, Clock, XCircle } from "lucide-react";
 
-export default function StatsCards({ appointments }) {
-  const stats = {
-    total: appointments.length,
-    pending: appointments.filter((a) => a.status === "pending").length,
-    confirmed: appointments.filter((a) => a.status === "confirmed").length,
-    completed: appointments.filter((a) => a.status === "completed").length,
-    cancelled: appointments.filter((a) => a.status === "cancelled").length,
-  };
-
+export default function StatsCards({ stats }) {
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
       <div className="bg-white p-4 rounded-lg shadow">

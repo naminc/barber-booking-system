@@ -1,8 +1,14 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { useServices } from "../hooks";
 
 const Prices = () => {
-  const { services, loading } = useServices();
+  const { services, loading, fetchServices } = useServices();
+
+  // Fetch services khi component mount
+  useEffect(() => {
+    fetchServices();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const formatPrice = (price) => {
     return new Intl.NumberFormat("vi-VN", {

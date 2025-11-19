@@ -2,7 +2,32 @@ const userService = require("../services/userService");
 
 exports.getAll = async (req, res) => {
   try {
-    const users = await userService.getAllUsers();
+    const { page, limit, sort, search } = req.query;
+
+    // Parse filter parameters (filter[role], filter[status])
+    const filter = {};
+    Object.keys(req.query).forEach((key) => {
+      if (key.startsWith("filter[") && key.endsWith("]")) {
+        const filterKey = key.slice(7, -1);
+        filter[filterKey] = req.query[key];
+      }
+    });
+
+    const hasParams =
+      page || limit || sort || search || Object.keys(filter).length > 0;
+
+    const users = await userService.getAllUsers(
+      hasParams
+        ? {
+            page,
+            limit,
+            sort,
+            search,
+            filter,
+          }
+        : null
+    );
+
     res.json(users);
   } catch (err) {
     res

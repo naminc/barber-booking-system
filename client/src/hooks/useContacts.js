@@ -1,9 +1,9 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import contactsApi from "../api/contactsApi";
 
 export const useContacts = () => {
   const [contacts, setContacts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
   const fetchContacts = useCallback(async () => {
@@ -49,10 +49,6 @@ export const useContacts = () => {
       throw err.response?.data || { error: "Không thể cập nhật trạng thái" };
     }
   };
-
-  useEffect(() => {
-    fetchContacts();
-  }, [fetchContacts]);
 
   return {
     contacts,

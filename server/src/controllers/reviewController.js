@@ -2,7 +2,33 @@ const reviewService = require("../services/reviewService");
 
 exports.getAll = async (req, res) => {
   try {
-    const reviews = await reviewService.getAllReviews();
+    // Parse query parameters
+    const { page, limit, sort, search } = req.query;
+
+    // Parse filter parameters (filter[status], filter[rating])
+    const filter = {};
+    Object.keys(req.query).forEach((key) => {
+      if (key.startsWith("filter[") && key.endsWith("]")) {
+        const filterKey = key.slice(7, -1);
+        filter[filterKey] = req.query[key];
+      }
+    });
+
+    // Check if any params exist
+    const hasParams =
+      page || limit || sort || search || Object.keys(filter).length > 0;
+
+    const reviews = await reviewService.getAllReviews(
+      hasParams
+        ? {
+            page,
+            limit,
+            sort,
+            search,
+            filter,
+          }
+        : undefined
+    );
     res.json(reviews);
   } catch (err) {
     res

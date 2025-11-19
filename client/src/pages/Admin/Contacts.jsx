@@ -1,4 +1,4 @@
-import { useState, Fragment } from "react";
+import { useState, useEffect, Fragment } from "react";
 import {
   Mail,
   Trash2,
@@ -28,6 +28,12 @@ export default function Contacts() {
   const [deleting, setDeleting] = useState(null);
   const [updatingStatus, setUpdatingStatus] = useState(null);
   const [expandedId, setExpandedId] = useState(null);
+
+  // Fetch contacts khi component mount
+  useEffect(() => {
+    fetchContacts();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleDelete = async (id, name) => {
     if (
@@ -60,7 +66,7 @@ export default function Contacts() {
     }
   };
 
-  if (loading) return <LoadingState />;
+  if (loading && contacts.length === 0) return <LoadingState />;
   if (error) return <ErrorState error={error} onRetry={fetchContacts} />;
 
   return (

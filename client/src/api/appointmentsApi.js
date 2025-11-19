@@ -1,9 +1,9 @@
 import axiosClient from "./axiosClient";
 
 const appointmentsApi = {
-  // Lấy danh sách tất cả appointments (admin)
-  getAllAppointments: () => {
-    return axiosClient.get("/appointments");
+  // Lấy danh sách tất cả appointments với pagination, filter, sort, search (admin)
+  getAllAppointments: (params = {}) => {
+    return axiosClient.get("/appointments", { params });
   },
 
   // Lấy appointment theo ID

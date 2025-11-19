@@ -1,7 +1,13 @@
-const Staff = require('../models/Staff');
+const Staff = require("../models/Staff");
 
-exports.getAllStaff = async () => {
-  return await Staff.getAll();
+exports.getAllStaff = async (options) => {
+  if (options) {
+    // Use paginated version with filters
+    return await Staff.getAll(options);
+  } else {
+    // Use simple version for backward compatibility
+    return await Staff.getAllSimple();
+  }
 };
 
 exports.getStaffById = async (id) => {

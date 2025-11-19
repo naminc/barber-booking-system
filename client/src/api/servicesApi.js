@@ -1,9 +1,9 @@
 import axiosClient from "./axiosClient";
 
 const servicesApi = {
-  // Lấy danh sách tất cả services
-  getAllServices: () => {
-    return axiosClient.get("/services");
+  // Lấy danh sách tất cả services với pagination, filter, sort, search
+  getAllServices: (params = {}) => {
+    return axiosClient.get("/services", { params });
   },
 
   // Lấy service theo ID
@@ -28,4 +28,3 @@ const servicesApi = {
 };
 
 export default servicesApi;
-

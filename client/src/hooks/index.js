@@ -14,3 +14,4 @@ export { useAppointments } from "./useAppointments";
 export { useReviews } from "./useReviews";
 export { useDashboard } from "./useDashboard";
 export { useTokenExpiration } from "./useTokenExpiration";
+export { useDebounce } from "./useDebounce";

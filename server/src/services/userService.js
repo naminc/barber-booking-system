@@ -1,8 +1,14 @@
 const User = require("../models/User");
 const bcrypt = require("bcrypt");
 
-exports.getAllUsers = async () => {
-  return await User.getAll();
+exports.getAllUsers = async (options) => {
+  if (options) {
+    // Use paginated version with filters
+    return await User.getAll(options);
+  } else {
+    // Use simple version for backward compatibility
+    return await User.getAllSimple();
+  }
 };
 
 exports.createUser = async (data) => {

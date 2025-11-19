@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { toast } from "react-toastify";
 import Header from "../components/Header";
 import BookingProgressIndicator from "../components/BookingProgressIndicator";
@@ -20,10 +20,16 @@ import "../theme.css";
 const SelectBarber = () => {
   const { bookingData, updateBookingData } = useBookingContext();
   const navigate = useNavigate();
-  const { staff, loading, error } = useStaff();
+  const { staff, loading, error, fetchStaff } = useStaff();
   const [selectedBarber, setSelectedBarber] = useState(
     bookingData.barber || ""
   );
+
+  // Fetch staff khi component mount
+  useEffect(() => {
+    fetchStaff();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Filter only active staff
   const activeStaff = staff.filter((member) => member.status === "active");

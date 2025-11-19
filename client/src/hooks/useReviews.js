@@ -1,16 +1,22 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import reviewsApi from "../api/reviewsApi";
 
 export const useReviews = () => {
   const [reviews, setReviews] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  const fetchReviews = useCallback(async () => {
+  const fetchReviews = useCallback(async (params = {}) => {
     try {
       setLoading(true);
       setError(null);
-      const response = await reviewsApi.getAllReviews();
+      const response = await reviewsApi.getAllReviews(params);
+
+      // Xử lý response có pagination
+      if (response.data && response.pagination) {
+        setReviews(response.data);
+        return response;
+      }
 
       // Xử lý các định dạng phản hồi khác nhau
       if (Array.isArray(response)) {
@@ -22,12 +28,15 @@ export const useReviews = () => {
       } else {
         setReviews([]);
       }
+
+      return response;
     } catch (err) {
       const errorMessage =
         err.response?.data?.error ||
         err.response?.data?.message ||
         "Không thể tải danh sách đánh giá";
       setError(errorMessage);
+      throw err;
     } finally {
       setLoading(false);
     }
@@ -160,11 +169,6 @@ export const useReviews = () => {
     },
     [reviews]
   );
-
-  // Sử dụng useEffect để lấy dữ liệu
-  useEffect(() => {
-    fetchReviews();
-  }, [fetchReviews]);
 
   return {
     reviews,

@@ -1,10 +1,34 @@
 const appointmentService = require("../services/appointmentService");
 
-// Lấy tất cả lịch hẹn
+// Lấy tất cả lịch hẹn với pagination, sorting, filtering và search
 exports.getAll = async (req, res) => {
   try {
-    const appointments = await appointmentService.getAllAppointments();
-    res.json(appointments);
+    const {
+      page = 1,
+      limit = 10,
+      sort = "created_at:desc",
+      search = "",
+    } = req.query;
+
+    // Parse filter parameters (format: filter[field]=value)
+    const filter = {};
+    Object.keys(req.query).forEach((key) => {
+      const match = key.match(/^filter\[(.+)\]$/);
+      if (match) {
+        filter[match[1]] = req.query[key];
+      }
+    });
+
+    const options = {
+      page: parseInt(page),
+      limit: parseInt(limit),
+      sort,
+      search,
+      filter,
+    };
+
+    const result = await appointmentService.getAllAppointments(options);
+    res.json(result);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -176,7 +200,8 @@ exports.create = async (req, res) => {
       staff_id,
       appointment_date,
       // Admin có thể đặt trạng thái tùy chỉnh, người dùng thường luôn nhận 'pending'
-      status: status && req.user && req.user.role === "admin" ? status : "pending",
+      status:
+        status && req.user && req.user.role === "admin" ? status : "pending",
       note,
     };
 
@@ -340,15 +365,17 @@ exports.cancel = async (req, res) => {
     }
 
     if (appointment.status === "completed") {
-      return res.status(400).json({ error: "Không thể hủy lịch hẹn đã hoàn thành" });
+      return res
+        .status(400)
+        .json({ error: "Không thể hủy lịch hẹn đã hoàn thành" });
     }
 
     // Kiểm tra nếu ngày lịch hẹn đã qua
     const appointmentTime = new Date(appointment.appointment_date);
     const now = new Date();
     if (appointmentTime <= now) {
-      return res.status(400).json({ 
-        error: "Không thể hủy lịch hẹn đã qua thời gian" 
+      return res.status(400).json({
+        error: "Không thể hủy lịch hẹn đã qua thời gian",
       });
     }
 
@@ -356,17 +383,15 @@ exports.cancel = async (req, res) => {
     const timeDiff = appointmentTime - now;
     const oneHourInMs = 60 * 60 * 1000; // 1 giờ trong milliseconds
     if (timeDiff < oneHourInMs) {
-      return res.status(400).json({ 
-        error: "Chỉ có thể hủy lịch hẹn trước 1 giờ" 
+      return res.status(400).json({
+        error: "Chỉ có thể hủy lịch hẹn trước 1 giờ",
       });
     }
 
     await appointmentService.updateAppointmentStatus(id, "cancelled");
     res.json({ message: "Hủy lịch hẹn thành công" });
   } catch (err) {
-    res
-      .status(500)
-      .json({ error: err.message || "Hủy lịch hẹn thất bại" });
+    res.status(500).json({ error: err.message || "Hủy lịch hẹn thất bại" });
   }
 };
 

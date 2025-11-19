@@ -1,31 +1,31 @@
 import { Users, User, Shield, CheckCircle } from "lucide-react";
 
-export default function StatsCards({ users }) {
-  const stats = [
+export default function StatsCards({ stats }) {
+  const statsConfig = [
     {
       title: "Tổng người dùng",
-      value: users.length,
+      value: stats.total,
       icon: Users,
       bgColor: "bg-blue-100",
       iconColor: "text-blue-600",
     },
     {
       title: "Khách hàng",
-      value: users.filter((u) => u.role === "user").length,
+      value: stats.customers,
       icon: User,
       bgColor: "bg-green-100",
       iconColor: "text-green-600",
     },
     {
       title: "Quản trị viên",
-      value: users.filter((u) => u.role === "admin").length,
+      value: stats.admins,
       icon: Shield,
       bgColor: "bg-purple-100",
       iconColor: "text-purple-600",
     },
     {
       title: "Hoạt động",
-      value: users.filter((u) => u.status === "active").length,
+      value: stats.active,
       icon: CheckCircle,
       bgColor: "bg-green-100",
       iconColor: "text-green-600",
@@ -33,11 +33,14 @@ export default function StatsCards({ users }) {
   ];
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-      {stats.map((stat, index) => {
+    <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      {statsConfig.map((stat, index) => {
         const Icon = stat.icon;
         return (
-          <div key={index} className="bg-white p-4 rounded-lg shadow">
+          <div
+            key={index}
+            className="bg-white rounded-lg shadow-sm border border-gray-200 p-4"
+          >
             <div className="flex items-center">
               <div className={`p-2 ${stat.bgColor} rounded-lg`}>
                 <Icon className={`h-6 w-6 ${stat.iconColor}`} />
@@ -55,4 +58,3 @@ export default function StatsCards({ users }) {
     </div>
   );
 }
-

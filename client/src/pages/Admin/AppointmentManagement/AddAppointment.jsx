@@ -8,7 +8,7 @@ import {
   X,
   Phone,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import toast, { Toaster } from "react-hot-toast";
 import { useAppointments, useServices, useStaff } from "../../../hooks";
@@ -17,8 +17,8 @@ import LoadingState from "../../../components/LoadingState";
 export default function AddAppointment() {
   const navigate = useNavigate();
   const { createAppointment, loading: creating } = useAppointments();
-  const { services, loading: servicesLoading } = useServices();
-  const { staff, loading: staffLoading } = useStaff();
+  const { services, loading: servicesLoading, fetchServices } = useServices();
+  const { staff, loading: staffLoading, fetchStaff } = useStaff();
 
   const [formData, setFormData] = useState({
     service_id: "",
@@ -30,6 +30,13 @@ export default function AddAppointment() {
     customer_phone: "",
   });
   const [errors, setErrors] = useState({});
+
+  // Fetch services và staff khi component mount
+  useEffect(() => {
+    fetchServices();
+    fetchStaff();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;

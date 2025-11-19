@@ -55,22 +55,28 @@ export const useAppointments = () => {
     }
   }, []);
 
-  // Lấy tất cả appointments (admin)
-  const fetchAllAppointments = useCallback(async () => {
+  // Lấy tất cả appointments (admin) với pagination, filter, sort, search
+  const fetchAllAppointments = useCallback(async (params = {}) => {
     try {
       setLoading(true);
       setError(null);
-      const response = await appointmentsApi.getAllAppointments();
+      const response = await appointmentsApi.getAllAppointments(params);
 
-      if (Array.isArray(response)) {
+      // Nếu response có cấu trúc pagination
+      if (response.data && response.pagination) {
+        setAppointments(response.data);
+        return response; // Trả về cả data và pagination info
+      }
+      // Backward compatibility - nếu response là array
+      else if (Array.isArray(response)) {
         setAppointments(response);
-        return response;
+        return { data: response };
       } else if (response.data && Array.isArray(response.data)) {
         setAppointments(response.data);
-        return response.data;
+        return { data: response.data };
       } else {
         setAppointments([]);
-        return [];
+        return { data: [] };
       }
     } catch (err) {
       const errorMessage =
@@ -229,7 +235,9 @@ export const useAppointments = () => {
       // Cập nhật state local
       setAppointments((prevAppointments) =>
         prevAppointments.map((appointment) =>
-          appointment.id === id ? { ...appointment, status: "cancelled" } : appointment
+          appointment.id === id
+            ? { ...appointment, status: "cancelled" }
+            : appointment
         )
       );
 

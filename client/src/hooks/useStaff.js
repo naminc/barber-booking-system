@@ -1,29 +1,37 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import staffApi from "../api/staffApi";
 
 // Hook để sử dụng staff
 export const useStaff = () => {
   const [staff, setStaff] = useState([]);
   const [stats, setStats] = useState({ total: 0, active: 0, inactive: 0 });
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
   // Lấy danh sách staff
-  const fetchStaff = useCallback(async () => {
+  const fetchStaff = useCallback(async (params = {}) => {
     try {
       setLoading(true);
       setError(null);
-      const response = await staffApi.getAllStaff();
-      
+      const response = await staffApi.getAllStaff(params);
+
       // Xử lý các định dạng phản hồi khác nhau
-      if (Array.isArray(response)) {
+      if (response.data && response.pagination) {
+        // Paginated response
+        setStaff(response.data);
+        return response; // Return full response with pagination
+      } else if (Array.isArray(response)) {
         setStaff(response);
+        return { data: response };
       } else if (response.data && Array.isArray(response.data)) {
         setStaff(response.data);
+        return { data: response.data };
       } else if (response.staff && Array.isArray(response.staff)) {
         setStaff(response.staff);
+        return { data: response.staff };
       } else {
         setStaff([]);
+        return { data: [] };
       }
     } catch (err) {
       const errorMessage =
@@ -31,6 +39,7 @@ export const useStaff = () => {
         err.response?.data?.message ||
         "Không thể tải danh sách thợ";
       setError(errorMessage);
+      throw err;
     } finally {
       setLoading(false);
     }
@@ -40,11 +49,11 @@ export const useStaff = () => {
   const fetchStaffStats = useCallback(async () => {
     try {
       const response = await staffApi.getStaffStats();
-      
+
       // Xử lý các định dạng phản hồi khác nhau
-      if (response && typeof response === 'object' && 'total' in response) {
+      if (response && typeof response === "object" && "total" in response) {
         setStats(response);
-      } else if (response.data && typeof response.data === 'object') {
+      } else if (response.data && typeof response.data === "object") {
         setStats(response.data);
       } else {
         setStats({ total: 0, active: 0, inactive: 0 });
@@ -115,12 +124,6 @@ export const useStaff = () => {
     }
   };
 
-  // Sử dụng useEffect để lấy dữ liệu
-  useEffect(() => {
-    fetchStaff();
-    fetchStaffStats();
-  }, [fetchStaff, fetchStaffStats]);
-
   // Giá trị của hook
   return {
     staff,
@@ -134,4 +137,3 @@ export const useStaff = () => {
     toggleStaffStatus,
   };
 };
-

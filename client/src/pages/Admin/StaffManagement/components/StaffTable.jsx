@@ -1,5 +1,43 @@
-import { Edit, Trash2, Phone, User } from "lucide-react";
+import {
+  Edit,
+  Trash2,
+  Phone,
+  User,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+} from "lucide-react";
 import { getImageUrl } from "../../../../utils/formatHelpers";
+
+function SortableHeader({
+  field,
+  currentField,
+  currentOrder,
+  onSort,
+  children,
+}) {
+  const isActive = currentField === field;
+
+  return (
+    <th
+      className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 select-none"
+      onClick={() => onSort(field)}
+    >
+      <div className="flex items-center gap-1">
+        {children}
+        {isActive ? (
+          currentOrder === "asc" ? (
+            <ArrowUp className="h-3 w-3" />
+          ) : (
+            <ArrowDown className="h-3 w-3" />
+          )
+        ) : (
+          <ArrowUpDown className="h-3 w-3 opacity-40" />
+        )}
+      </div>
+    </th>
+  );
+}
 
 export default function StaffTable({
   staff,
@@ -8,6 +46,9 @@ export default function StaffTable({
   onToggleStatus,
   deleting,
   toggling,
+  sortField,
+  sortOrder,
+  onSort,
 }) {
   const getStatusColor = (status) => {
     return status === "active"
@@ -28,18 +69,38 @@ export default function StaffTable({
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 Thợ
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              <SortableHeader
+                field="specialization"
+                currentField={sortField}
+                currentOrder={sortOrder}
+                onSort={onSort}
+              >
                 Chuyên môn
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              </SortableHeader>
+              <SortableHeader
+                field="experience"
+                currentField={sortField}
+                currentOrder={sortOrder}
+                onSort={onSort}
+              >
                 Kinh nghiệm
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              </SortableHeader>
+              <SortableHeader
+                field="phone"
+                currentField={sortField}
+                currentOrder={sortOrder}
+                onSort={onSort}
+              >
                 Liên hệ
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              </SortableHeader>
+              <SortableHeader
+                field="status"
+                currentField={sortField}
+                currentOrder={sortOrder}
+                onSort={onSort}
+              >
                 Trạng thái
-              </th>
+              </SortableHeader>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 Hành động
               </th>

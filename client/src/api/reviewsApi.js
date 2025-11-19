@@ -1,9 +1,9 @@
 import axiosClient from "./axiosClient";
 
 const reviewsApi = {
-  // Lấy danh sách tất cả reviews
-  getAllReviews: () => {
-    return axiosClient.get("/reviews");
+  // Lấy danh sách tất cả reviews với params
+  getAllReviews: (params = {}) => {
+    return axiosClient.get("/reviews", { params });
   },
 
   // Tạo review mới

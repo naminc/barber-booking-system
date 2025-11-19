@@ -2,7 +2,32 @@ const staffService = require("../services/staffService");
 
 exports.getAll = async (req, res) => {
   try {
-    const staff = await staffService.getAllStaff();
+    const { page, limit, sort, search } = req.query;
+
+    // Parse filter parameters (filter[status], filter[field])
+    const filter = {};
+    Object.keys(req.query).forEach((key) => {
+      if (key.startsWith("filter[") && key.endsWith("]")) {
+        const filterKey = key.slice(7, -1);
+        filter[filterKey] = req.query[key];
+      }
+    });
+
+    const hasParams =
+      page || limit || sort || search || Object.keys(filter).length > 0;
+
+    const staff = await staffService.getAllStaff(
+      hasParams
+        ? {
+            page,
+            limit,
+            sort,
+            search,
+            filter,
+          }
+        : null
+    );
+
     res.json(staff);
   } catch (err) {
     res.status(500).json({ error: err.message || "Lỗi khi lấy danh sách thợ" });

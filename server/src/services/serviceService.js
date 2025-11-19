@@ -1,7 +1,12 @@
-const Service = require('../models/Service');
+const Service = require("../models/Service");
 
-exports.getAllService = async () => {
-  return await Service.getAll();
+exports.getAllService = async (options = {}) => {
+  // Nếu có options, sử dụng pagination
+  if (Object.keys(options).length > 0) {
+    return await Service.getAll(options);
+  }
+  // Nếu không có options, trả về tất cả (backward compatibility)
+  return await Service.getAllSimple();
 };
 exports.getServiceById = async (id) => {
   return await Service.getById(id);

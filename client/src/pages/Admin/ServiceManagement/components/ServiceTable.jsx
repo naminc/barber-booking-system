@@ -5,6 +5,9 @@ import {
   DollarSign,
   Clock,
   Loader2,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
 } from "lucide-react";
 import { formatShortDate, formatTime } from "../../../../utils/dateHelpers";
 import { formatPrice, getImageUrl } from "../../../../utils/formatHelpers";
@@ -24,8 +27,45 @@ function StatusBadge({ status }) {
   );
 }
 
-export default function ServiceTable({ services, onEdit, onDelete, deleting }) {
+function SortableHeader({
+  field,
+  currentField,
+  currentOrder,
+  onSort,
+  children,
+}) {
+  const isActive = currentField === field;
 
+  return (
+    <th
+      className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 select-none"
+      onClick={() => onSort(field)}
+    >
+      <div className="flex items-center gap-1">
+        {children}
+        {isActive ? (
+          currentOrder === "asc" ? (
+            <ArrowUp className="h-3 w-3" />
+          ) : (
+            <ArrowDown className="h-3 w-3" />
+          )
+        ) : (
+          <ArrowUpDown className="h-3 w-3 opacity-40" />
+        )}
+      </div>
+    </th>
+  );
+}
+
+export default function ServiceTable({
+  services,
+  onEdit,
+  onDelete,
+  deleting,
+  sortField,
+  sortOrder,
+  onSort,
+}) {
   return (
     <div className="bg-white rounded-lg shadow overflow-hidden">
       <div className="overflow-x-auto">
@@ -35,24 +75,54 @@ export default function ServiceTable({ services, onEdit, onDelete, deleting }) {
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 Hình ảnh
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              <SortableHeader
+                field="name"
+                currentField={sortField}
+                currentOrder={sortOrder}
+                onSort={onSort}
+              >
                 Dịch vụ
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              </SortableHeader>
+              <SortableHeader
+                field="price"
+                currentField={sortField}
+                currentOrder={sortOrder}
+                onSort={onSort}
+              >
                 Giá
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              </SortableHeader>
+              <SortableHeader
+                field="duration"
+                currentField={sortField}
+                currentOrder={sortOrder}
+                onSort={onSort}
+              >
                 Thời gian
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              </SortableHeader>
+              <SortableHeader
+                field="status"
+                currentField={sortField}
+                currentOrder={sortOrder}
+                onSort={onSort}
+              >
                 Trạng thái
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              </SortableHeader>
+              <SortableHeader
+                field="created_at"
+                currentField={sortField}
+                currentOrder={sortOrder}
+                onSort={onSort}
+              >
                 Ngày tạo
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              </SortableHeader>
+              <SortableHeader
+                field="updated_at"
+                currentField={sortField}
+                currentOrder={sortOrder}
+                onSort={onSort}
+              >
                 Cập nhật cuối
-              </th>
+              </SortableHeader>
               <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
                 Thao tác
               </th>

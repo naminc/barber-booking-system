@@ -1,8 +1,136 @@
 const db = require("../config/db");
 
 const Appointment = {
-  // Lấy tất cả lịch hẹn
-  async getAll() {
+  // Lấy tất cả lịch hẹn với pagination, sorting, filtering và search
+  async getAll(options = {}) {
+    const {
+      page = 1,
+      limit = 10,
+      sort = "created_at:desc",
+      search = "",
+      filter = {},
+    } = options;
+
+    // Build WHERE clause cho search
+    let whereConditions = [];
+    let queryParams = [];
+
+    // Search: tìm kiếm theo customer_name, customer_phone, service_name, staff_name
+    if (search) {
+      whereConditions.push(`(
+        a.customer_name LIKE ? OR 
+        a.customer_phone LIKE ? OR 
+        s.name LIKE ? OR 
+        st.name LIKE ?
+      )`);
+      const searchTerm = `%${search}%`;
+      queryParams.push(searchTerm, searchTerm, searchTerm, searchTerm);
+    }
+
+    // Filter: status, service_id, staff_id, user_id
+    if (filter.status) {
+      whereConditions.push("a.status = ?");
+      queryParams.push(filter.status);
+    }
+
+    if (filter.service_id) {
+      whereConditions.push("a.service_id = ?");
+      queryParams.push(filter.service_id);
+    }
+
+    if (filter.staff_id) {
+      whereConditions.push("a.staff_id = ?");
+      queryParams.push(filter.staff_id);
+    }
+
+    if (filter.user_id) {
+      whereConditions.push("a.user_id = ?");
+      queryParams.push(filter.user_id);
+    }
+
+    // Filter theo date range
+    if (filter.start_date && filter.end_date) {
+      whereConditions.push("DATE(a.appointment_date) BETWEEN ? AND ?");
+      queryParams.push(filter.start_date, filter.end_date);
+    } else if (filter.start_date) {
+      whereConditions.push("DATE(a.appointment_date) >= ?");
+      queryParams.push(filter.start_date);
+    } else if (filter.end_date) {
+      whereConditions.push("DATE(a.appointment_date) <= ?");
+      queryParams.push(filter.end_date);
+    }
+
+    const whereClause =
+      whereConditions.length > 0
+        ? `WHERE ${whereConditions.join(" AND ")}`
+        : "";
+
+    // Parse sort parameter (format: field:order)
+    const [sortField, sortOrder] = sort.split(":");
+    const validSortFields = {
+      created_at: "a.created_at",
+      appointment_date: "a.appointment_date",
+      customer_name: "a.customer_name",
+      status: "a.status",
+      service_name: "s.name",
+      staff_name: "st.name",
+    };
+
+    const orderByField = validSortFields[sortField] || "a.created_at";
+    const orderByDirection =
+      sortOrder?.toUpperCase() === "ASC" ? "ASC" : "DESC";
+
+    // Count total records (for pagination)
+    const countSql = `
+      SELECT COUNT(*) as total
+      FROM appointments a
+      LEFT JOIN services s ON a.service_id = s.id
+      LEFT JOIN staff st ON a.staff_id = st.id
+      ${whereClause}
+    `;
+    const [countRows] = await db.query(countSql, queryParams);
+    const total = countRows[0].total;
+
+    // Pagination
+    const offset = (page - 1) * limit;
+    const limitInt = parseInt(limit);
+    const offsetInt = parseInt(offset);
+
+    // Main query với pagination và sorting
+    const sql = `
+      SELECT 
+        a.*,
+        u.name as user_name,
+        u.email as user_email,
+        s.name as service_name,
+        s.price as service_price,
+        s.duration as service_duration,
+        st.name as staff_name,
+        st.specialization as staff_specialization
+      FROM appointments a
+      LEFT JOIN users u ON a.user_id = u.id
+      LEFT JOIN services s ON a.service_id = s.id
+      LEFT JOIN staff st ON a.staff_id = st.id
+      ${whereClause}
+      ORDER BY ${orderByField} ${orderByDirection}
+      LIMIT ${limitInt} OFFSET ${offsetInt}
+    `;
+
+    const [rows] = await db.query(sql, queryParams);
+
+    return {
+      data: rows,
+      pagination: {
+        total,
+        page: parseInt(page),
+        limit: parseInt(limit),
+        totalPages: Math.ceil(total / limit),
+      },
+    };
+  },
+
+  // Lấy tất cả lịch hẹn (không phân trang - để backward compatibility)
+  async getAllSimple() {
     const sql = `
       SELECT 
         a.*,

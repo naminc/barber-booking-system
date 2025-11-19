@@ -17,7 +17,7 @@ import ImageUpload from "../../../components/ImageUpload";
 export default function EditService() {
   const navigate = useNavigate();
   const { id } = useParams();
-  const { services, updateService } = useServices();
+  const { services, updateService, fetchServices } = useServices();
   const [submitting, setSubmitting] = useState(false);
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState({
@@ -28,6 +28,12 @@ export default function EditService() {
     image: "",
     status: "active",
   });
+
+  // Fetch services khi component mount
+  useEffect(() => {
+    fetchServices();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     const service = services.find((s) => s.id === parseInt(id));

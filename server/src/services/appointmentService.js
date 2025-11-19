@@ -1,7 +1,12 @@
 const Appointment = require("../models/Appointment");
 
-exports.getAllAppointments = async () => {
-  return await Appointment.getAll();
+exports.getAllAppointments = async (options = {}) => {
+  // Nếu có options (page, limit, etc.), sử dụng phân trang
+  if (Object.keys(options).length > 0) {
+    return await Appointment.getAll(options);
+  }
+  // Nếu không có options, trả về tất cả (backward compatibility)
+  return await Appointment.getAllSimple();
 };
 
 exports.getAppointmentById = async (id) => {

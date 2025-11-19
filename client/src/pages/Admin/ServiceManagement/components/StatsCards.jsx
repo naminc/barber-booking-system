@@ -1,27 +1,24 @@
 import { Scissors, CheckCircle, XCircle } from "lucide-react";
 
-export default function StatsCards({ services }) {
-  const activeServices = services.filter((s) => s.status === "active");
-  const inactiveServices = services.filter((s) => s.status === "inactive");
-
-  const stats = [
+export default function StatsCards({ stats }) {
+  const statsData = [
     {
       title: "Tổng dịch vụ",
-      value: services.length,
+      value: stats.total,
       icon: Scissors,
       bgColor: "bg-blue-100",
       iconColor: "text-blue-600",
     },
     {
       title: "Hoạt động",
-      value: activeServices.length,
+      value: stats.active,
       icon: CheckCircle,
       bgColor: "bg-green-100",
       iconColor: "text-green-600",
     },
     {
       title: "Không hoạt động",
-      value: inactiveServices.length,
+      value: stats.inactive,
       icon: XCircle,
       bgColor: "bg-red-100",
       iconColor: "text-red-600",
@@ -30,7 +27,7 @@ export default function StatsCards({ services }) {
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-      {stats.map((stat, index) => {
+      {statsData.map((stat, index) => {
         const Icon = stat.icon;
         return (
           <div key={index} className="bg-white p-4 rounded-lg shadow">

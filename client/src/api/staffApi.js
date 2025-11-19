@@ -2,8 +2,8 @@ import axiosClient from "./axiosClient";
 
 const staffApi = {
   // Lấy danh sách tất cả staff
-  getAllStaff: () => {
-    return axiosClient.get("/staff");
+  getAllStaff: (params) => {
+    return axiosClient.get("/staff", { params });
   },
 
   // Lấy thống kê staff
