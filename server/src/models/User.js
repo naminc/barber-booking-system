@@ -1,4 +1,34 @@
-const db = require("../config/db");
+const prisma = require("../config/prisma");
+
+const publicUserSelect = {
+  id: true,
+  name: true,
+  email: true,
+  phone: true,
+  role: true,
+  status: true,
+  created_at: true,
+  updated_at: true,
+};
+
+const profileUserSelect = {
+  id: true,
+  name: true,
+  email: true,
+  phone: true,
+  role: true,
+  status: true,
+};
+
+const authUserSelect = {
+  id: true,
+  name: true,
+  email: true,
+  phone: true,
+  password: true,
+  role: true,
+  status: true,
+};
 
 const User = {
   async getAll(options = {}) {
@@ -10,29 +40,23 @@ const User = {
       filter = {},
     } = options;
 
-    // Build WHERE clause
-    const conditions = [];
-    const params = [];
+    const where = {};
 
-    // Search in name, email, phone
     if (search) {
-      conditions.push("(name LIKE ? OR email LIKE ? OR phone LIKE ?)");
-      const searchPattern = `%${search}%`;
-      params.push(searchPattern, searchPattern, searchPattern);
+      where.OR = [
+        { name: { contains: search } },
+        { email: { contains: search } },
+        { phone: { contains: search } },
+      ];
     }
 
-    // Apply filters
-    Object.keys(filter).forEach((key) => {
-      if (filter[key]) {
-        conditions.push(`${key} = ?`);
-        params.push(filter[key]);
+    const validFilterFields = ["role", "status"];
+    validFilterFields.forEach((field) => {
+      if (filter[field]) {
+        where[field] = filter[field];
       }
     });
 
-    const whereClause =
-      conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
-
-    // Parse sort
     const [sortField, sortOrder] = sort.split(":");
     const validSortFields = [
       "id",
@@ -45,59 +69,52 @@ const User = {
       "updated_at",
     ];
     const field = validSortFields.includes(sortField) ? sortField : "id";
-    const order = sortOrder?.toUpperCase() === "ASC" ? "ASC" : "DESC";
+    const order = sortOrder?.toUpperCase() === "ASC" ? "asc" : "desc";
 
-    // Get total count
-    const countSql = `SELECT COUNT(*) as total FROM users ${whereClause}`;
-    const [countRows] = await db.query(countSql, params);
-    const total = countRows[0].total;
-
-    // Get paginated data
-    const offset = (page - 1) * limit;
+    const pageInt = parseInt(page);
     const limitInt = parseInt(limit);
-    const offsetInt = parseInt(offset);
+    const offsetInt = (pageInt - 1) * limitInt;
 
-    const dataSql = `
-      SELECT id, name, email, phone, role, status, created_at, updated_at 
-      FROM users 
-      ${whereClause}
-      ORDER BY ${field} ${order}
-      LIMIT ${limitInt} OFFSET ${offsetInt}
-    `;
-    const [rows] = await db.query(dataSql, params);
+    const [total, rows] = await prisma.$transaction([
+      prisma.users.count({ where }),
+      prisma.users.findMany({
+        where,
+        select: publicUserSelect,
+        orderBy: { [field]: order },
+        skip: offsetInt,
+        take: limitInt,
+      }),
+    ]);
 
     return {
       data: rows,
       pagination: {
         total,
-        page: parseInt(page),
-        limit: parseInt(limit),
-        totalPages: Math.ceil(total / limit),
+        page: pageInt,
+        limit: limitInt,
+        totalPages: Math.ceil(total / limitInt),
       },
     };
   },
 
   async getAllSimple() {
-    const [rows] = await db.query(
-      "SELECT id, name, email, phone, role, status, created_at, updated_at FROM users"
-    );
-    return rows;
+    return await prisma.users.findMany({
+      select: publicUserSelect,
+    });
   },
 
   async findByEmail(email) {
-    const [rows] = await db.query(
-      "SELECT id, name, email, phone, password, role, status FROM users WHERE email = ?",
-      [email]
-    );
-    return rows[0] || null;
+    return await prisma.users.findUnique({
+      where: { email },
+      select: authUserSelect,
+    });
   },
 
   async findByPhone(phone) {
-    const [rows] = await db.query(
-      "SELECT id, name, email, phone, role, status FROM users WHERE phone = ?",
-      [phone]
-    );
-    return rows[0] || null;
+    return await prisma.users.findFirst({
+      where: { phone },
+      select: profileUserSelect,
+    });
   },
 
   async create({
@@ -108,32 +125,56 @@ const User = {
     phone = null,
     status = "active",
   }) {
-    const sql = `INSERT INTO users (name, email, password, role, phone, status) VALUES (?, ?, ?, ?, ?, ?)`;
-    const [result] = await db.query(sql, [
-      name,
-      email,
-      password,
-      role,
-      phone,
-      status,
-    ]);
-    return { id: result.insertId, name, email, role, phone, status };
+    return await prisma.users.create({
+      data: {
+        name,
+        email,
+        password,
+        role,
+        phone,
+        status,
+      },
+      select: profileUserSelect,
+    });
   },
 
   async delete(id) {
-    const [result] = await db.query("DELETE FROM users WHERE id = ?", [id]);
-    return result.affectedRows;
+    const userId = Number(id);
+    if (!Number.isInteger(userId)) {
+      return 0;
+    }
+
+    try {
+      await prisma.users.delete({
+        where: { id: userId },
+      });
+      return 1;
+    } catch (error) {
+      if (error.code === "P2025") {
+        return 0;
+      }
+      throw error;
+    }
   },
 
   async findById(id) {
-    const [rows] = await db.query(
-      "SELECT id, name, email, phone, role, status FROM users WHERE id = ?",
-      [id]
-    );
-    return rows[0];
+    const userId = Number(id);
+    if (!Number.isInteger(userId)) {
+      return undefined;
+    }
+
+    return await prisma.users.findUnique({
+      where: { id: userId },
+      select: profileUserSelect,
+    });
   },
 
   async update(id, data) {
+    const userId = Number(id);
+    if (!Number.isInteger(userId)) {
+      return undefined;
+    }
+
     const allowedFields = [
       "name",
       "email",
@@ -142,17 +183,30 @@ const User = {
       "status",
       "password",
     ];
-    const fields = Object.keys(data).filter((f) => allowedFields.includes(f));
+    const updateData = {};
 
-    if (fields.length === 0) {
-      return await this.findById(id);
+    Object.keys(data).forEach((field) => {
+      if (allowedFields.includes(field)) {
+        updateData[field] = data[field];
+      }
+    });
+
+    if (Object.keys(updateData).length === 0) {
+      return await this.findById(userId);
     }
 
-    const values = fields.map((f) => data[f]);
-    const setClause = fields.map((field) => `${field} = ?`).join(", ");
-    const sql = `UPDATE users SET ${setClause} WHERE id = ?`;
-    await db.query(sql, [...values, id]);
-    return await this.findById(id);
+    try {
+      await prisma.users.update({
+        where: { id: userId },
+        data: updateData,
+      });
+      return await this.findById(userId);
+    } catch (error) {
+      if (error.code === "P2025") {
+        return undefined;
+      }
+      throw error;
+    }
   },
 };
 

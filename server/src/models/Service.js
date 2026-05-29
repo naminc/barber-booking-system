@@ -1,7 +1,17 @@
-const db = require("../config/db");
+const prisma = require("../config/prisma");
+
+const toServiceResponse = (service) => {
+  if (!service) {
+    return service;
+  }
+
+  return {
+    ...service,
+    price: service.price === null ? null : Number(service.price),
+  };
+};
 
 const Service = {
-  // Get all với pagination, sorting, filtering và search
   async getAll(options = {}) {
     const {
       page = 1,
@@ -11,29 +21,19 @@ const Service = {
       filter = {},
     } = options;
 
-    // Build WHERE clause
-    let whereConditions = [];
-    let queryParams = [];
+    const where = {};
 
-    // Search: tìm kiếm trong name và description
     if (search) {
-      whereConditions.push("(name LIKE ? OR description LIKE ?)");
-      const searchTerm = `%${search}%`;
-      queryParams.push(searchTerm, searchTerm);
+      where.OR = [
+        { name: { contains: search } },
+        { description: { contains: search } },
+      ];
     }
 
-    // Filter: status
     if (filter.status) {
-      whereConditions.push("status = ?");
-      queryParams.push(filter.status);
+      where.status = filter.status;
     }
 
-    const whereClause =
-      whereConditions.length > 0
-        ? `WHERE ${whereConditions.join(" AND ")}`
-        : "";
-
-    // Parse sort parameter (format: field:order)
     const [sortField, sortOrder] = sort.split(":");
     const validSortFields = {
       id: "id",
@@ -45,63 +45,95 @@ const Service = {
 
     const orderByField = validSortFields[sortField] || "id";
     const orderByDirection =
-      sortOrder?.toUpperCase() === "ASC" ? "ASC" : "DESC";
+      sortOrder?.toUpperCase() === "ASC" ? "asc" : "desc";
 
-    // Count total records
-    const countSql = `SELECT COUNT(*) as total FROM services ${whereClause}`;
-    const [countRows] = await db.query(countSql, queryParams);
-    const total = countRows[0].total;
-
-    // Pagination
-    const offset = (page - 1) * limit;
+    const pageInt = parseInt(page);
     const limitInt = parseInt(limit);
-    const offsetInt = parseInt(offset);
+    const offsetInt = (pageInt - 1) * limitInt;
 
-    // Main query
-    const sql = `
-      SELECT * FROM services
-      ${whereClause}
-      ORDER BY ${orderByField} ${orderByDirection}
-      LIMIT ${limitInt} OFFSET ${offsetInt}
-    `;
-
-    const [rows] = await db.query(sql, queryParams);
+    const [total, rows] = await prisma.$transaction([
+      prisma.services.count({ where }),
+      prisma.services.findMany({
+        where,
+        orderBy: { [orderByField]: orderByDirection },
+        skip: offsetInt,
+        take: limitInt,
+      }),
+    ]);
 
     return {
-      data: rows,
+      data: rows.map(toServiceResponse),
       pagination: {
         total,
-        page: parseInt(page),
-        limit: parseInt(limit),
-        totalPages: Math.ceil(total / limit),
+        page: pageInt,
+        limit: limitInt,
+        totalPages: Math.ceil(total / limitInt),
       },
     };
   },
 
-  // Get all simple (backward compatibility)
   async getAllSimple() {
-    const [rows] = await db.query("SELECT * FROM services");
-    return rows;
+    const rows = await prisma.services.findMany();
+    return rows.map(toServiceResponse);
   },
 
   async getById(id) {
-    const [rows] = await db.query("SELECT * FROM services WHERE id = ?", [id]);
-    return rows[0];
+    const serviceId = Number(id);
+    if (!Number.isInteger(serviceId)) {
+      return undefined;
+    }
+
+    const service = await prisma.services.findUnique({
+      where: { id: serviceId },
+    });
+    return toServiceResponse(service);
   },
+
   async create(data) {
-    const [result] = await db.query("INSERT INTO services SET ?", [data]);
-    return { id: result.insertId, ...data };
-  },
-  async update(id, data) {
-    const [result] = await db.query("UPDATE services SET ? WHERE id = ?", [
+    const service = await prisma.services.create({
       data,
-      id,
-    ]);
-    return result.affectedRows;
+    });
+    return toServiceResponse(service);
   },
+
+  async update(id, data) {
+    const serviceId = Number(id);
+    if (!Number.isInteger(serviceId)) {
+      return 0;
+    }
+
+    try {
+      await prisma.services.update({
+        where: { id: serviceId },
+        data,
+      });
+      return 1;
+    } catch (error) {
+      if (error.code === "P2025") {
+        return 0;
+      }
+      throw error;
+    }
+  },
+
   async delete(id) {
-    const [result] = await db.query("DELETE FROM services WHERE id = ?", [id]);
-    return result.affectedRows;
+    const serviceId = Number(id);
+    if (!Number.isInteger(serviceId)) {
+      return 0;
+    }
+
+    try {
+      await prisma.services.delete({
+        where: { id: serviceId },
+      });
+      return 1;
+    } catch (error) {
+      if (error.code === "P2025") {
+        return 0;
+      }
+      throw error;
+    }
   },
 };
+
 module.exports = Service;

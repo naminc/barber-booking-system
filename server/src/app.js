@@ -1,6 +1,5 @@
 const express = require("express");
 const cors = require("cors");
-const db = require("./config/db");
 
 const userRoutes = require("./routes/userRoutes");
 const staffRoutes = require("./routes/staffRoutes");
@@ -19,11 +18,12 @@ app.use(cors());
 app.use(express.json());
 app.set("json spaces", 2);
 app.use("/uploads", express.static("public/uploads"));
+app.use("/seed-uploads", express.static("public/seed-uploads"));
 
 // Test routes
 app.get("/", (req, res) => res.send("Hello NodeJS Backend!"));
 app.get("/api/status", (req, res) =>
-  res.json({ status: "Running", time: new Date() })
+  res.json({ status: "Running", time: new Date() }),
 );
 
 // Simple echo endpoint for testing purposes

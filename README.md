@@ -1,4 +1,4 @@
-# 💈 Barber Booking System
+# Barber Booking System
 
 <div align="center">
 
@@ -9,37 +9,38 @@
 
 _A modern full-stack barber booking platform for seamless appointment management_
 
-[🌐 Live Demo](#-demo) • [📁 Project Structure](#-project-structure) • [🚀 Features](#-features) • [⚙️ Setup](#️-setup)
+[Live Demo](#demo) • [Project Structure](#project-structure) • [Features](#features) • [Setup](#setup)
 
 </div>
 
 ---
 
-## 📋 Overview
+## Overview
 
 A comprehensive **barber booking platform** that enables customers to schedule haircut appointments while providing administrators with powerful tools to manage services, staff, and bookings efficiently.
 
-### 🛠️ Tech Stack
+### Tech Stack
 
 - **Frontend:** React.js, Tailwind CSS, Vite
 - **Backend:** Node.js, Express.js
 - **Database:** MySQL
+- **ORM:** Prisma
 - **Authentication:** JWT
 - **File Upload:** Multer
 - **Deployment:** Vercel
 
 ---
 
-## 🌐 Demo
+## Demo
 
-### 🎯 Live Application
+### Live Application
 
 | Platform            | URL                                                  | Description                                        |
 | ------------------- | ---------------------------------------------------- | -------------------------------------------------- |
 | **Customer Portal** | [https://naminc.app](https://naminc.app)             | Book appointments, choose barbers, manage bookings |
 | **Admin Dashboard** | [https://naminc.app/admin](https://naminc.app/admin) | Manage services, staff, and schedules              |
 
-### 🔐 Demo Credentials
+### Demo Credentials
 
 ```
 Admin Account:
@@ -49,42 +50,42 @@ Admin Account:
 
 ---
 
-## 🚀 Features
+## Features
 
-### 👤 Customer Features
+### Customer Features
 
-- ✅ User registration and authentication
-- ✅ Browse available services and pricing
-- ✅ Select preferred barber/stylist
-- ✅ Choose appointment time slots
-- ✅ View booking history
-- ✅ Profile management
-- ✅ Contact form submission
+- User registration and authentication
+- Browse available services and pricing
+- Select preferred barber/stylist
+- Choose appointment time slots
+- View booking history
+- Profile management
+- Contact form submission
 
-### 👨‍💼 Admin Features
+### Admin Features
 
-- ✅ Comprehensive dashboard
-- ✅ Service management (CRUD operations)
-- ✅ Staff management
-- ✅ User management
-- ✅ Booking oversight
-- ✅ Contact message handling
-- ✅ Settings configuration
-- ✅ Image upload for services/staff
+- Comprehensive dashboard
+- Service management (CRUD operations)
+- Staff management
+- User management
+- Booking oversight
+- Contact message handling
+- Settings configuration
+- Image upload for services/staff
 
 ---
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 barber-booking/
-├── 📁 client/                          # Frontend React Application
-│   ├── 📁 src/
-│   │   ├── 📁 api/                     # API client modules
+├── client/                             # Frontend React Application
+│   ├── src/
+│   │   ├── api/                        # API client modules
 │   │   │   ├── authApi.js
 │   │   │   ├── axiosClient.js
-│   │   ├── 📁 components/              # Reusable UI components
-│   │   │   ├── 📁 Admin/
+│   │   ├── components/                 # Reusable UI components
+│   │   │   ├── Admin/
 │   │   │   │   ├── Navbar.jsx
 │   │   │   │   └── Sidebar.jsx
 │   │   │   ├── About.jsx
@@ -92,45 +93,45 @@ barber-booking/
 │   │   │   ├── ErrorState.jsx
 │   │   │   ├── Footer.jsx
 │   │   │   ├── Header.jsx
-│   │   ├── 📁 context/                 # React Context providers
+│   │   ├── context/                    # React Context providers
 │   │   │   ├── BookingContext.jsx
 │   │   │   └── SettingsContext.jsx
-│   │   ├── 📁 hooks/                   # Custom React hooks
+│   │   ├── hooks/                      # Custom React hooks
 │   │   │   ├── useAuth.js
 │   │   │   ├── useAvatar.js
-│   │   ├── 📁 layouts/                 # Layout components
+│   │   ├── layouts/                    # Layout components
 │   │   │   └── AdminLayout.jsx
-│   │   ├── 📁 pages/                   # Page components
-│   │   │   ├── 📁 Admin/
+│   │   ├── pages/                      # Page components
+│   │   │   ├── Admin/
 │   │   │   │   ├── AddBooking.jsx
 │   │   │   │   ├── Bookings.jsx
 │   │   │   │   ├── Contacts.jsx
 │   │   │   │   ├── Dashboard.jsx
 │   │   │   │   ├── Settings.jsx
-│   │   │   │   ├── 📁 ServiceManagement/
+│   │   │   │   ├── ServiceManagement/
 │   │   │   │   │   ├── AddService.jsx
 │   │   │   │   │   ├── EditService.jsx
 │   │   │   │   │   ├── Services.jsx
-│   │   │   │   │   └── 📁 components/
-│   │   │   │   ├── 📁 StaffManagement/
-│   │   │   │   └── 📁 UserManagement/
+│   │   │   │   │   └── components/
+│   │   │   │   ├── StaffManagement/
+│   │   │   │   └── UserManagement/
 │   │   │   ├── ForgotPassword.jsx
 │   │   │   ├── Login.jsx
 │   │   │   ├── Profile.jsx
 │   │   │   ├── Register.jsx
-│   │   ├── 📁 routes/                  # Route protection components
+│   │   ├── routes/                     # Route protection components
 │   │   │   ├── GuestRoute.jsx
 │   │   │   └── ProtectedRoute.jsx
-│   │   ├── 📁 utils/                   # Utility functions
+│   │   ├── utils/                      # Utility functions
 │   │   │   ├── auth.js
 │   │   │   └── scrollToId.js
 │   │   ├── App.jsx                     # Main App component
 │   │   ├── main.jsx                    # Application entry point
 │   │   ├── index.css                   # Global styles
 │   │   └── theme.css                   # Theme configuration
-│   ├── 📁 public/                      # Static assets
+│   ├── public/                         # Static assets
 │   │   └── vite.svg
-│   ├── 📁 imgs/                        # Image assets
+│   ├── imgs/                           # Image assets
 │   │   ├── hero.jpg
 │   │   └── [other images...]
 │   ├── index.html                      # HTML template
@@ -139,32 +140,37 @@ barber-booking/
 │   ├── vite.config.js                  # Vite configuration
 │   └── vercel.json                     # Vercel deployment config
 │
-├── 📁 server/                          # Backend Node.js Application
-│   ├── 📁 src/
-│   │   ├── 📁 config/                  # Database configuration
-│   │   │   └── db.js
-│   │   ├── 📁 controllers/             # Route controllers
+├── server/                             # Backend Node.js Application
+│   ├── src/
+│   │   ├── config/                     # Database configuration
+│   │   │   └── prisma.js
+│   │   ├── controllers/                # Route controllers
 │   │   │   ├── authController.js
-│   │   ├── 📁 middlewares/             # Express middlewares
+│   │   ├── middlewares/                # Express middlewares
 │   │   │   ├── authMiddleware.js
 │   │   │   ├── roleMiddleware.js
 │   │   │   ├── upload.js
 │   │   │   └── validate.js
-│   │   ├── 📁 models/                  # Database models
+│   │   ├── models/                     # Database models
 │   │   │   └── User.js
-│   │   ├── 📁 routes/                  # API routes
+│   │   ├── routes/                     # API routes
 │   │   │   ├── authRoutes.js
-│   │   ├── 📁 services/                # Business logic services
+│   │   ├── services/                   # Business logic services
 │   │   │   ├── authService.js
-│   │   ├── 📁 utils/                   # Utility functions
+│   │   ├── utils/                      # Utility functions
 │   │   │   └── helpers.js
-│   │   ├── 📁 validations/             # Input validation schemas
+│   │   ├── validations/                # Input validation schemas
 │   │   │   └── userValidation.js
 │   │   └── app.js                      # Express app configuration
-│   ├── 📁 public/uploads/              # File upload directory
+│   ├── public/uploads/                 # Runtime file uploads (ignored in git)
 │   │   └── [uploaded images...]
+│   ├── public/seed-uploads/             # Seeded images (committed)
+│   │   └── [seed images...]
+│   ├── prisma/
+│   │   ├── migrations/
+│   │   ├── schema.prisma
+│   │   └── seed.js
 │   ├── server.js                       # Server entry point
-│   ├── db.sql                          # Database schema
 │   ├── db_sample.sql                   # Sample database data
 │   └── package.json                    # Backend dependencies
 │
@@ -175,7 +181,7 @@ barber-booking/
 
 ---
 
-## ⚙️ Setup
+## Setup
 
 ### Prerequisites
 
@@ -215,15 +221,19 @@ barber-booking/
    cp .env.example .env
 
    # Configure your environment variables
-   # Import database file from /server/db_sample.sql
-   DB_HOST=localhost
-   DB_USER=root
-   DB_PASSWORD=your_password
-   DB_NAME=barber_booking
-   JWT_SECRET=your_jwt_secret
+   DATABASE_URL=mysql://root:@localhost:3306/barber_db
+   JWT_SECRET=your_super_secret_key
    ```
 
-4. **Run the application**
+4. **Run migrations and seed data**
+
+   ```bash
+   # From server directory
+   npx prisma migrate dev
+   npx prisma db seed
+   ```
+
+5. **Run the application**
 
    ```bash
    # Start the server (from server directory)
@@ -235,7 +245,7 @@ barber-booking/
    npm run dev
    ```
 
-### 🚀 Development
+### Development
 
 - **Client:** http://localhost:5173
 - **Server:** http://localhost:3000
@@ -243,13 +253,7 @@ barber-booking/
 
 ---
 
-## 📝 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
----
-
-## 🤝 Contributing
+## Contributing
 
 Contributions are welcome! Please feel free to submit a Pull Request.
 
@@ -257,8 +261,8 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 
 <div align="center">
 
-**Made with ❤️ by [Ngo Dinh Nam]**
+**Made by Ngo Dinh Nam**
 
-[⭐ Star this repo](https://github.com/naminc/barber-booking-system.git) • [🐛 Report Bug](https://github.com/naminc/barber-booking-system/issues) • [💡 Request Feature](https://github.com/naminc/barber-booking-system/issues)
+[Star this repo](https://github.com/naminc/barber-booking-system.git) • [Report Bug](https://github.com/naminc/barber-booking-system/issues) • [Request Feature](https://github.com/naminc/barber-booking-system/issues)
 
 </div>

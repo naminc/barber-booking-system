@@ -1,38 +1,59 @@
 const Appointment = require("../models/Appointment");
 const Staff = require("../models/Staff");
-const Service = require("../models/Service");
-const db = require("../config/db");
+const prisma = require("../config/prisma");
+
+const toAppointmentSummary = (appointment) => ({
+  id: appointment.id,
+  customer_name: appointment.customer_name,
+  appointment_date: appointment.appointment_date,
+  status: appointment.status,
+  service_name: appointment.services?.name || null,
+  staff_name: appointment.staff?.name || null,
+  user_name: appointment.users?.name || null,
+});
+
+const getDayRange = (date = new Date()) => {
+  const datePart = date.toISOString().slice(0, 10);
+  const start = new Date(`${datePart}T00:00:00+07:00`);
+
+  return {
+    gte: start,
+    lt: new Date(start.getTime() + 24 * 60 * 60 * 1000),
+  };
+};
 
 exports.getDashboardStats = async () => {
   try {
-    const totalAppointments = await Appointment.getAppointmentCount();
+    const [
+      totalAppointments,
+      completedAppointments,
+      totalStaff,
+      activeStaff,
+      totalServices,
+      statusCounts,
+    ] = await Promise.all([
+      Appointment.getAppointmentCount(),
+      prisma.appointments.findMany({
+        where: { status: "completed" },
+        include: {
+          services: {
+            select: { price: true },
+          },
+        },
+      }),
+      Staff.getStaffCount(),
+      Staff.getActiveStaffCount(),
+      prisma.services.count(),
+      prisma.appointments.groupBy({
+        by: ["status"],
+        _count: { _all: true },
+      }),
+    ]);
 
-    const [revenueResult] = await db.query(`
-      SELECT SUM(s.price) as total_revenue
-      FROM appointments a
-      LEFT JOIN services s ON a.service_id = s.id
-      WHERE a.status = 'completed'
-    `);
-    const totalRevenue = revenueResult[0].total_revenue || 0;
-
-    // Get staff count
-    const totalStaff = await Staff.getStaffCount();
-    const activeStaff = await Staff.getActiveStaffCount();
-
-    // Get service count
-    const [serviceResult] = await db.query(
-      "SELECT COUNT(*) as total FROM services"
+    const totalRevenue = completedAppointments.reduce(
+      (sum, appointment) => sum + Number(appointment.services?.price || 0),
+      0
     );
-    const totalServices = serviceResult[0].total;
-
-    // Get appointments by status
-    const [statusCounts] = await db.query(`
-      SELECT 
-        status,
-        COUNT(*) as count
-      FROM appointments
-      GROUP BY status
-    `);
 
     const statusStats = {
       pending: 0,
@@ -42,7 +63,7 @@ exports.getDashboardStats = async () => {
     };
 
     statusCounts.forEach((row) => {
-      statusStats[row.status] = row.count;
+      statusStats[row.status] = row._count._all;
     });
 
     return {
@@ -60,24 +81,17 @@ exports.getDashboardStats = async () => {
 
 exports.getRecentAppointments = async (limit = 10) => {
   try {
-    const sql = `
-      SELECT 
-        a.id,
-        a.customer_name,
-        a.appointment_date,
-        a.status,
-        s.name as service_name,
-        st.name as staff_name,
-        u.name as user_name
-      FROM appointments a
-      LEFT JOIN services s ON a.service_id = s.id
-      LEFT JOIN staff st ON a.staff_id = st.id
-      LEFT JOIN users u ON a.user_id = u.id
-      ORDER BY a.created_at DESC
-      LIMIT ?
-    `;
-    const [rows] = await db.query(sql, [limit]);
-    return rows;
+    const rows = await prisma.appointments.findMany({
+      include: {
+        services: { select: { name: true } },
+        staff: { select: { name: true } },
+        users: { select: { name: true } },
+      },
+      orderBy: { created_at: "desc" },
+      take: Number(limit),
+    });
+
+    return rows.map(toAppointmentSummary);
   } catch (error) {
     throw error;
   }
@@ -85,26 +99,25 @@ exports.getRecentAppointments = async (limit = 10) => {
 
 exports.getUpcomingAppointments = async (limit = 10) => {
   try {
-    const sql = `
-      SELECT 
-        a.id,
-        a.customer_name,
-        a.appointment_date,
-        a.status,
-        s.name as service_name,
-        st.name as staff_name,
-        u.name as user_name
-      FROM appointments a
-      LEFT JOIN services s ON a.service_id = s.id
-      LEFT JOIN staff st ON a.staff_id = st.id
-      LEFT JOIN users u ON a.user_id = u.id
-      WHERE a.appointment_date >= NOW()
-        AND a.status IN ('pending', 'confirmed')
-      ORDER BY a.appointment_date ASC
-      LIMIT ?
-    `;
-    const [rows] = await db.query(sql, [limit]);
-    return rows;
+    const rows = await prisma.appointments.findMany({
+      where: {
+        appointment_date: {
+          gte: new Date(),
+        },
+        status: {
+          in: ["pending", "confirmed"],
+        },
+      },
+      include: {
+        services: { select: { name: true } },
+        staff: { select: { name: true } },
+        users: { select: { name: true } },
+      },
+      orderBy: { appointment_date: "asc" },
+      take: Number(limit),
+    });
+
+    return rows.map(toAppointmentSummary);
   } catch (error) {
     throw error;
   }
@@ -112,32 +125,38 @@ exports.getUpcomingAppointments = async (limit = 10) => {
 
 exports.getRevenueByMonth = async (year = new Date().getFullYear()) => {
   try {
-    const sql = `
-      SELECT 
-        MONTH(a.appointment_date) as month,
-        SUM(s.price) as revenue,
-        COUNT(a.id) as appointment_count
-      FROM appointments a
-      LEFT JOIN services s ON a.service_id = s.id
-      WHERE YEAR(a.appointment_date) = ?
-        AND a.status = 'completed'
-      GROUP BY MONTH(a.appointment_date)
-      ORDER BY month
-    `;
-    const [rows] = await db.query(sql, [year]);
-    
-    // Fill in months with no data
+    const start = new Date(`${year}-01-01T00:00:00+07:00`);
+    const end = new Date(`${Number(year) + 1}-01-01T00:00:00+07:00`);
+
+    const rows = await prisma.appointments.findMany({
+      where: {
+        status: "completed",
+        appointment_date: {
+          gte: start,
+          lt: end,
+        },
+      },
+      include: {
+        services: {
+          select: { price: true },
+        },
+      },
+    });
+
     const monthlyData = Array.from({ length: 12 }, (_, i) => ({
       month: i + 1,
       revenue: 0,
       appointment_count: 0,
     }));
 
-    rows.forEach((row) => {
-      monthlyData[row.month - 1] = {
-        month: row.month,
-        revenue: Number(row.revenue) || 0,
-        appointment_count: row.appointment_count,
+    rows.forEach((appointment) => {
+      const month = appointment.appointment_date.getMonth();
+      monthlyData[month] = {
+        month: month + 1,
+        revenue:
+          monthlyData[month].revenue +
+          Number(appointment.services?.price || 0),
+        appointment_count: monthlyData[month].appointment_count + 1,
       };
     });
 
@@ -149,42 +168,52 @@ exports.getRevenueByMonth = async (year = new Date().getFullYear()) => {
 
 exports.getTodayStats = async () => {
   try {
-    const today = new Date();
-    const todayStr = today.toISOString().split("T")[0];
+    const todayRange = getDayRange();
 
-    const [todayAppointments] = await db.query(
-      `
-      SELECT 
-        COUNT(*) as total,
-        SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed,
-        SUM(CASE WHEN status = 'confirmed' THEN 1 ELSE 0 END) as confirmed,
-        SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) as pending
-      FROM appointments
-      WHERE DATE(appointment_date) = ?
-    `,
-      [todayStr]
-    );
+    const [todayAppointments, todayRevenueAppointments] = await Promise.all([
+      prisma.appointments.groupBy({
+        by: ["status"],
+        where: {
+          appointment_date: todayRange,
+        },
+        _count: { _all: true },
+      }),
+      prisma.appointments.findMany({
+        where: {
+          appointment_date: todayRange,
+          status: "completed",
+        },
+        include: {
+          services: {
+            select: { price: true },
+          },
+        },
+      }),
+    ]);
 
-    const [todayRevenue] = await db.query(
-      `
-      SELECT SUM(s.price) as revenue
-      FROM appointments a
-      LEFT JOIN services s ON a.service_id = s.id
-      WHERE DATE(a.appointment_date) = ?
-        AND a.status = 'completed'
-    `,
-      [todayStr]
-    );
-
-    return {
-      totalAppointments: todayAppointments[0].total || 0,
-      completed: todayAppointments[0].completed || 0,
-      confirmed: todayAppointments[0].confirmed || 0,
-      pending: todayAppointments[0].pending || 0,
-      revenue: Number(todayRevenue[0].revenue) || 0,
+    const stats = {
+      totalAppointments: 0,
+      completed: 0,
+      confirmed: 0,
+      pending: 0,
+      revenue: 0,
     };
+
+    todayAppointments.forEach((row) => {
+      const count = row._count._all;
+      stats.totalAppointments += count;
+      if (row.status === "completed") stats.completed = count;
+      if (row.status === "confirmed") stats.confirmed = count;
+      if (row.status === "pending") stats.pending = count;
+    });
+
+    stats.revenue = todayRevenueAppointments.reduce(
+      (sum, appointment) => sum + Number(appointment.services?.price || 0),
+      0
+    );
+
+    return stats;
   } catch (error) {
     throw error;
   }
 };
-

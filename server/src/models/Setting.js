@@ -1,14 +1,25 @@
-const db = require("../config/db");
+const prisma = require("../config/prisma");
 
 const Setting = {
   async get() {
-    const [rows] = await db.query("SELECT * FROM settings WHERE id = 1 LIMIT 1");
-    return rows[0] || null;
+    return await prisma.settings.findUnique({
+      where: { id: 1 },
+    });
   },
 
   async update(data) {
-    const [result] = await db.query("UPDATE settings SET ? WHERE id = 1", [data]);
-    return result.affectedRows > 0;
+    try {
+      await prisma.settings.update({
+        where: { id: 1 },
+        data,
+      });
+      return true;
+    } catch (error) {
+      if (error.code === "P2025") {
+        return false;
+      }
+      throw error;
+    }
   },
 };
 

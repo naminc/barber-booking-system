@@ -10,8 +10,11 @@ node_modules/
 .idea/
 
 # Database files
-server/db.sql
 server/database.sql
+
+# Runtime uploads (seed assets live in server/public/seed-uploads)
+server/public/uploads/*
+!server/public/uploads/.gitignore
 
 # Build
 client/dist/

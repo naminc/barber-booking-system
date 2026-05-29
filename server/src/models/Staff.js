@@ -1,4 +1,16 @@
-const db = require("../config/db");
+const prisma = require("../config/prisma");
+
+const staffSelect = {
+  id: true,
+  name: true,
+  specialization: true,
+  phone: true,
+  experience: true,
+  image: true,
+  status: true,
+  created_at: true,
+  updated_at: true,
+};
 
 const Staff = {
   async getAll(options = {}) {
@@ -10,29 +22,23 @@ const Staff = {
       filter = {},
     } = options;
 
-    // Build WHERE clause
-    const conditions = [];
-    const params = [];
+    const where = {};
 
-    // Search in name, specialization, phone
     if (search) {
-      conditions.push("(name LIKE ? OR specialization LIKE ? OR phone LIKE ?)");
-      const searchPattern = `%${search}%`;
-      params.push(searchPattern, searchPattern, searchPattern);
+      where.OR = [
+        { name: { contains: search } },
+        { specialization: { contains: search } },
+        { phone: { contains: search } },
+      ];
     }
 
-    // Apply filters
-    Object.keys(filter).forEach((key) => {
-      if (filter[key]) {
-        conditions.push(`${key} = ?`);
-        params.push(filter[key]);
+    const validFilterFields = ["status"];
+    validFilterFields.forEach((field) => {
+      if (filter[field]) {
+        where[field] = filter[field];
       }
     });
 
-    const whereClause =
-      conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
-
-    // Parse sort
     const [sortField, sortOrder] = sort.split(":");
     const validSortFields = [
       "id",
@@ -45,103 +51,120 @@ const Staff = {
       "updated_at",
     ];
     const field = validSortFields.includes(sortField) ? sortField : "id";
-    const order = sortOrder?.toUpperCase() === "ASC" ? "ASC" : "DESC";
+    const order = sortOrder?.toUpperCase() === "ASC" ? "asc" : "desc";
 
-    // Get total count
-    const countSql = `SELECT COUNT(*) as total FROM staff ${whereClause}`;
-    const [countRows] = await db.query(countSql, params);
-    const total = countRows[0].total;
-
-    // Get paginated data
-    const offset = (page - 1) * limit;
+    const pageInt = parseInt(page);
     const limitInt = parseInt(limit);
-    const offsetInt = parseInt(offset);
+    const offsetInt = (pageInt - 1) * limitInt;
 
-    const dataSql = `
-      SELECT id, name, specialization, phone, experience, image, status, created_at, updated_at 
-      FROM staff 
-      ${whereClause}
-      ORDER BY ${field} ${order}
-      LIMIT ${limitInt} OFFSET ${offsetInt}
-    `;
-    const [rows] = await db.query(dataSql, params);
+    const [total, rows] = await prisma.$transaction([
+      prisma.staff.count({ where }),
+      prisma.staff.findMany({
+        where,
+        select: staffSelect,
+        orderBy: { [field]: order },
+        skip: offsetInt,
+        take: limitInt,
+      }),
+    ]);
 
     return {
       data: rows,
       pagination: {
         total,
-        page: parseInt(page),
-        limit: parseInt(limit),
-        totalPages: Math.ceil(total / limit),
+        page: pageInt,
+        limit: limitInt,
+        totalPages: Math.ceil(total / limitInt),
       },
     };
   },
 
   async getAllSimple() {
-    const sql =
-      "SELECT id, name, specialization, phone, experience, image, status, created_at, updated_at FROM staff";
-    const [rows] = await db.query(sql);
-    return rows;
+    return await prisma.staff.findMany({
+      select: staffSelect,
+    });
   },
 
   async getById(id) {
-    const sql =
-      "SELECT id, name, specialization, phone, experience, image, status, created_at, updated_at FROM staff WHERE id = ?";
-    const [rows] = await db.query(sql, [id]);
-    return rows[0];
+    const staffId = Number(id);
+    if (!Number.isInteger(staffId)) {
+      return undefined;
+    }
+
+    return await prisma.staff.findUnique({
+      where: { id: staffId },
+      select: staffSelect,
+    });
   },
 
   async create({ name, specialization, phone, experience, image, status }) {
-    const sql = `INSERT INTO staff (name, specialization, phone, experience, image, status) VALUES (?, ?, ?, ?, ?, ?)`;
-    const [result] = await db.query(sql, [
-      name,
-      specialization,
-      phone,
-      experience,
-      image || null,
-      status || "active",
-    ]);
-    return {
-      id: result.insertId,
-      name,
-      specialization,
-      phone,
-      experience,
-      image,
-      status,
-    };
+    return await prisma.staff.create({
+      data: {
+        name,
+        specialization,
+        phone,
+        experience,
+        image: image || null,
+        status: status || "active",
+      },
+      select: staffSelect,
+    });
   },
 
   async update(id, { name, specialization, phone, experience, image, status }) {
-    const sql = `UPDATE staff SET name = ?, specialization = ?, phone = ?, experience = ?, image = ?, status = ? WHERE id = ?`;
-    const [result] = await db.query(sql, [
-      name,
-      specialization,
-      phone,
-      experience,
-      image,
-      status,
-      id,
-    ]);
-    return result;
+    const staffId = Number(id);
+    if (!Number.isInteger(staffId)) {
+      return { affectedRows: 0 };
+    }
+
+    try {
+      await prisma.staff.update({
+        where: { id: staffId },
+        data: {
+          name,
+          specialization,
+          phone,
+          experience,
+          image,
+          status,
+        },
+      });
+      return { affectedRows: 1 };
+    } catch (error) {
+      if (error.code === "P2025") {
+        return { affectedRows: 0 };
+      }
+      throw error;
+    }
   },
 
   async delete(id) {
-    const sql = "DELETE FROM staff WHERE id = ?";
-    const [result] = await db.query(sql, [id]);
-    return result;
+    const staffId = Number(id);
+    if (!Number.isInteger(staffId)) {
+      return { affectedRows: 0 };
+    }
+
+    try {
+      await prisma.staff.delete({
+        where: { id: staffId },
+      });
+      return { affectedRows: 1 };
+    } catch (error) {
+      if (error.code === "P2025") {
+        return { affectedRows: 0 };
+      }
+      throw error;
+    }
   },
 
   async getStaffCount() {
-    const sql = "SELECT COUNT(*) as total FROM staff";
-    const [rows] = await db.query(sql);
-    return rows[0].total;
+    return await prisma.staff.count();
   },
 
   async getActiveStaffCount() {
-    const sql = "SELECT COUNT(*) as total FROM staff WHERE status = 'active'";
-    const [rows] = await db.query(sql);
-    return rows[0].total;
+    return await prisma.staff.count({
+      where: { status: "active" },
+    });
   },
 };
 

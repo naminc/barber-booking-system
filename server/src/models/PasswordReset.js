@@ -1,49 +1,51 @@
-const db = require("../config/db");
 const crypto = require("crypto");
+const prisma = require("../config/prisma");
 
 const PasswordReset = {
-
   async createToken(userId) {
     const token = crypto.randomBytes(32).toString("hex");
-    
+
     const expiresAt = new Date();
     expiresAt.setHours(expiresAt.getHours() + 1);
 
-    await db.query(
-      "DELETE FROM password_resets WHERE user_id = ?",
-      [userId]
-    );
-
-    await db.query(
-      "INSERT INTO password_resets (user_id, token, expires_at) VALUES (?, ?, ?)",
-      [userId, token, expiresAt]
-    );
+    await prisma.$transaction([
+      prisma.password_resets.deleteMany({
+        where: { user_id: Number(userId) },
+      }),
+      prisma.password_resets.create({
+        data: {
+          user_id: Number(userId),
+          token,
+          expires_at: expiresAt,
+        },
+      }),
+    ]);
 
     return token;
   },
 
   async findByToken(token) {
-    const [rows] = await db.query(
-      "SELECT * FROM password_resets WHERE token = ? AND expires_at > NOW()",
-      [token]
-    );
-    return rows[0] || null;
+    return await prisma.password_resets.findFirst({
+      where: {
+        token,
+        expires_at: {
+          gt: new Date(),
+        },
+      },
+    });
   },
 
   async deleteToken(token) {
-    await db.query(
-      "DELETE FROM password_resets WHERE token = ?",
-      [token]
-    );
+    await prisma.password_resets.deleteMany({
+      where: { token },
+    });
   },
 
   async deleteUserTokens(userId) {
-    await db.query(
-      "DELETE FROM password_resets WHERE user_id = ?",
-      [userId]
-    );
+    await prisma.password_resets.deleteMany({
+      where: { user_id: Number(userId) },
+    });
   },
 };
 
 module.exports = PasswordReset;
-
