@@ -171,7 +171,6 @@ barber-booking/
 │   │   ├── schema.prisma
 │   │   └── seed.js
 │   ├── server.js                       # Server entry point
-│   ├── db_sample.sql                   # Sample database data
 │   └── package.json                    # Backend dependencies
 │
 ├── package.json                        # Root package configuration
