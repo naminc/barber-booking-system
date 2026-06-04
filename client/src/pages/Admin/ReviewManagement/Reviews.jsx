@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+﻿import { useState, useEffect, useCallback } from "react";
 import { Star, RefreshCw } from "lucide-react";
 import toast, { Toaster } from "react-hot-toast";
 import { useReviews, useDebounce } from "../../../hooks";
@@ -113,7 +113,6 @@ export default function Reviews() {
     };
 
     fetchData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     currentPage,
     itemsPerPage,

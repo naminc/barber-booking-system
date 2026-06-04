@@ -1,4 +1,4 @@
-import {
+﻿import {
   Calendar,
   User,
   Scissors,
@@ -35,7 +35,6 @@ export default function AddAppointment() {
   useEffect(() => {
     fetchServices();
     fetchStaff();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleInputChange = (e) => {

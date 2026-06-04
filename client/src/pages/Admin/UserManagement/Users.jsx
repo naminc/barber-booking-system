@@ -1,7 +1,8 @@
-import { useState, useEffect, useCallback } from "react";
+﻿import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { UserPlus, RefreshCw, Users as UsersIcon } from "lucide-react";
 import toast, { Toaster } from "react-hot-toast";
+import { getApiErrorMessage } from "../../../api/apiResponse";
 import { useUsers, useDebounce } from "../../../hooks";
 import LoadingState from "../../../components/LoadingState";
 import ErrorState from "../../../components/ErrorState";
@@ -100,7 +101,6 @@ export default function Users() {
     };
 
     fetchData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     currentPage,
     itemsPerPage,
@@ -205,7 +205,7 @@ export default function Users() {
           });
         }
       } catch (err) {
-        toast.error(err.error || "Thay đổi trạng thái thất bại");
+        toast.error(getApiErrorMessage(err, "Thay đổi trạng thái thất bại"));
       } finally {
         setToggling(null);
       }

@@ -2,7 +2,6 @@ import {
   Edit,
   Trash2,
   Scissors,
-  DollarSign,
   Clock,
   Loader2,
   ArrowUpDown,

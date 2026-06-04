@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { toast } from "react-toastify";
 import Header from "../components/Header";
 import BookingProgressIndicator from "../components/BookingProgressIndicator";
@@ -28,7 +28,6 @@ const SelectBarber = () => {
   // Fetch staff khi component mount
   useEffect(() => {
     fetchStaff();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Filter only active staff

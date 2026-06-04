@@ -1,4 +1,4 @@
-import { Search, Filter, Star } from "lucide-react";
+import { Search, Filter } from "lucide-react";
 import { useRef, useEffect } from "react";
 
 export default function SearchFilter({

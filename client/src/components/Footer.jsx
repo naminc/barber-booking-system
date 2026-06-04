@@ -1,5 +1,4 @@
-import React from "react";
-import { FaFacebook, FaGithub, FaLinkedin } from "react-icons/fa";
+﻿import { FaFacebook, FaGithub, FaLinkedin } from "react-icons/fa";
 import { useSettingsContext } from "../context/SettingsContext";
 
 const Footer = () => {

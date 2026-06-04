@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { toast } from "react-toastify";
 import Header from "../components/Header";
 import BookingProgressIndicator from "../components/BookingProgressIndicator";
@@ -24,7 +24,6 @@ const SelectService = () => {
   // Fetch services khi component mount
   useEffect(() => {
     fetchServices();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const services = allServices.filter((s) => s.status === "active");

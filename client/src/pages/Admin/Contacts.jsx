@@ -1,4 +1,4 @@
-import { useState, useEffect, Fragment } from "react";
+﻿import { useState, useEffect, Fragment } from "react";
 import {
   Mail,
   Trash2,
@@ -11,6 +11,7 @@ import {
   EyeOff,
 } from "lucide-react";
 import toast, { Toaster } from "react-hot-toast";
+import { getApiErrorMessage } from "../../api/apiResponse";
 import { useContacts } from "../../hooks";
 import LoadingState from "../../components/LoadingState";
 import ErrorState from "../../components/ErrorState";
@@ -32,7 +33,6 @@ export default function Contacts() {
   // Fetch contacts khi component mount
   useEffect(() => {
     fetchContacts();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleDelete = async (id, name) => {
@@ -46,7 +46,7 @@ export default function Contacts() {
         const result = await deleteContact(id);
         toast.success(result.message || "Xóa liên hệ thành công");
       } catch (err) {
-        toast.error(err.error || "Xóa liên hệ thất bại");
+        toast.error(getApiErrorMessage(err, "Xóa liên hệ thất bại"));
       } finally {
         setDeleting(null);
       }
@@ -60,7 +60,7 @@ export default function Contacts() {
       const result = await updateContactStatus(id, newStatus);
       toast.success(result.message || "Cập nhật trạng thái thành công");
     } catch (err) {
-      toast.error(err.error || "Cập nhật trạng thái thất bại");
+      toast.error(getApiErrorMessage(err, "Cập nhật trạng thái thất bại"));
     } finally {
       setUpdatingStatus(null);
     }

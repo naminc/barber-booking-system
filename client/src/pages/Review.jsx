@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { toast } from "react-toastify";
 import Header from "../components/Header";
 import {
@@ -14,7 +14,7 @@ import {
   FaClock,
 } from "react-icons/fa";
 import { useAuth, useReviews, useServices, useStaff } from "../hooks";
-import { formatShortDate, formatTime } from "../utils/dateHelpers";
+import { formatShortDate } from "../utils/dateHelpers";
 import "../theme.css";
 
 const Review = () => {
@@ -48,7 +48,6 @@ const Review = () => {
     fetchReviews();
     fetchServices();
     fetchStaff();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Filter only approved reviews

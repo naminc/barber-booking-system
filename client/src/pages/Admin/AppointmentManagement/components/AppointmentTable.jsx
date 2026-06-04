@@ -2,7 +2,6 @@ import {
   CheckCircle,
   XCircle,
   Clock,
-  Edit,
   Trash2,
   User,
   Phone,
@@ -12,7 +11,6 @@ import {
   ArrowDown,
 } from "lucide-react";
 import { parseAppointmentDate } from "../../../../utils/dateHelpers";
-import { getAppointmentStatusText } from "../../../../utils/appointmentHelpers";
 
 function StatusBadge({ status }) {
   const config = {

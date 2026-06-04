@@ -1,23 +1,17 @@
 const settingService = require("../services/settingService");
+const apiResponse = require("../utils/apiResponse");
+const asyncHandler = require("../utils/asyncHandler");
 
-exports.getSetting = async (req, res) => {
-  try {
-    const data = await settingService.getSetting();
-    res.status(200).json({ success: true, data });
-  } catch (err) {
-    res.status(404).json({ success: false, message: err.message });
-  }
-};
+exports.getSetting = asyncHandler(async (req, res) => {
+  const data = await settingService.getSetting();
+  return apiResponse.success(res, data, "Lấy cấu hình thành công");
+});
 
-exports.updateSetting = async (req, res) => {
-  try {
-    const updated = await settingService.updateSetting(req.body);
-    res.status(200).json({
-      success: true,
-      message: "Cập nhật thông tin cấu hình thành công",
-      data: updated,
-    });
-  } catch (err) {
-    res.status(400).json({ success: false, message: err.message });
-  }
-};
+exports.updateSetting = asyncHandler(async (req, res) => {
+  const updated = await settingService.updateSetting(req.body);
+  return apiResponse.updated(
+    res,
+    updated,
+    "Cập nhật thông tin cấu hình thành công"
+  );
+});

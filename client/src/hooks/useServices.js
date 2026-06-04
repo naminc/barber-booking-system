@@ -1,42 +1,32 @@
 import { useState, useCallback } from "react";
 import servicesApi from "../api/servicesApi";
+import {
+  getApiErrorMessage,
+  unwrapApiData,
+  unwrapPaginatedResponse,
+} from "../api/apiResponse";
 
 export const useServices = () => {
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  // Lấy danh sách dịch vụ từ API với params
   const fetchServices = useCallback(async (params = {}) => {
     try {
       setLoading(true);
       setError(null);
       const response = await servicesApi.getAllServices(params);
+      const result = unwrapPaginatedResponse(response, "services");
 
-      // Nếu response có cấu trúc pagination
-      if (response.data && response.pagination) {
-        setServices(response.data);
-        return response; // Trả về cả data và pagination info
-      }
-      // Backward compatibility - nếu response là array
-      else if (Array.isArray(response)) {
-        setServices(response);
-        return { data: response };
-      } else if (response.data && Array.isArray(response.data)) {
-        setServices(response.data);
-        return { data: response.data };
-      } else if (response.services && Array.isArray(response.services)) {
-        setServices(response.services);
-        return { data: response.services };
-      } else {
-        setServices([]);
-        return { data: [] };
-      }
+      setServices(result.data);
+      return result.pagination
+        ? { data: result.data, pagination: result.pagination }
+        : { data: result.data };
     } catch (err) {
-      const errorMessage =
-        err.response?.data?.error ||
-        err.response?.data?.message ||
-        "Không thể tải danh sách dịch vụ";
+      const errorMessage = getApiErrorMessage(
+        err,
+        "Không thể tải danh sách dịch vụ"
+      );
       setError(errorMessage);
       throw err;
     } finally {
@@ -44,7 +34,6 @@ export const useServices = () => {
     }
   }, []);
 
-  // Xóa dịch vụ
   const deleteService = useCallback(async (serviceId) => {
     try {
       await servicesApi.deleteService(serviceId);
@@ -53,42 +42,35 @@ export const useServices = () => {
       );
       return { success: true, message: "Xóa dịch vụ thành công" };
     } catch (err) {
-      const errorMessage =
-        err.response?.data?.error ||
-        err.response?.data?.message ||
-        "Xóa dịch vụ thất bại";
-      throw { error: errorMessage };
+      throw {
+        error: getApiErrorMessage(err, "Xóa dịch vụ thất bại"),
+      };
     }
   }, []);
 
-  // Cập nhật dịch vụ
   const updateService = useCallback(async (serviceId, data) => {
     try {
       const response = await servicesApi.updateService(serviceId, data);
+      const serviceData = unwrapApiData(response, "service", {});
 
       setServices((prevServices) =>
         prevServices.map((service) =>
-          service.id === serviceId
-            ? { ...service, ...response.service }
-            : service
+          service.id === serviceId ? { ...service, ...serviceData } : service
         )
       );
 
       return response;
     } catch (err) {
-      const errorMessage =
-        err.response?.data?.error ||
-        err.response?.data?.message ||
-        "Cập nhật dịch vụ thất bại";
-      throw { error: errorMessage };
+      throw {
+        error: getApiErrorMessage(err, "Cập nhật dịch vụ thất bại"),
+      };
     }
   }, []);
 
-  // Thay đổi trạng thái dịch vụ
   const toggleServiceStatus = useCallback(async (serviceId, currentStatus) => {
     try {
       const newStatus = currentStatus === "active" ? "inactive" : "active";
-      const response = await servicesApi.updateService(serviceId, {
+      await servicesApi.updateService(serviceId, {
         status: newStatus,
       });
 
@@ -106,33 +88,29 @@ export const useServices = () => {
         newStatus,
       };
     } catch (err) {
-      const errorMessage =
-        err.response?.data?.error ||
-        err.response?.data?.message ||
-        "Thay đổi trạng thái thất bại";
-      throw { error: errorMessage };
+      throw {
+        error: getApiErrorMessage(err, "Thay đổi trạng thái thất bại"),
+      };
     }
   }, []);
 
-  // Tạo dịch vụ
   const createService = useCallback(async (data) => {
     try {
       const response = await servicesApi.createService(data);
-      if (response.data) {
-        setServices((prevServices) => [...prevServices, response.data]);
+      const serviceData = unwrapApiData(response, null, null);
+
+      if (serviceData) {
+        setServices((prevServices) => [...prevServices, serviceData]);
       }
 
       return response;
     } catch (err) {
-      const errorMessage =
-        err.response?.data?.error ||
-        err.response?.data?.message ||
-        "Tạo dịch vụ thất bại";
-      throw { error: errorMessage };
+      throw {
+        error: getApiErrorMessage(err, "Tạo dịch vụ thất bại"),
+      };
     }
   }, []);
 
-  // Hàm lọc dịch vụ theo trạng thái
   const filterByStatus = useCallback(
     (status) => {
       if (status === "all") return services;
@@ -141,7 +119,6 @@ export const useServices = () => {
     [services]
   );
 
-  // Hàm tìm kiếm dịch vụ
   const searchServices = useCallback(
     (searchTerm) => {
       if (!searchTerm) return services;
@@ -155,7 +132,6 @@ export const useServices = () => {
     [services]
   );
 
-  // Giá trị của hook
   return {
     services,
     loading,

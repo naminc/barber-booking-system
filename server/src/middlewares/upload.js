@@ -1,5 +1,6 @@
 const multer = require("multer");
 const path = require("path");
+const AppError = require("../utils/AppError");
 
 const storage = multer.diskStorage({
   destination: "public/uploads/",
@@ -14,8 +15,8 @@ const storage = multer.diskStorage({
 });
 
 const upload = multer({
-  storage: storage,
-  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB
+  storage,
+  limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
     const allowed = /jpeg|jpg|png|gif|webp/;
     const ext = allowed.test(path.extname(file.originalname).toLowerCase());
@@ -23,9 +24,10 @@ const upload = multer({
 
     if (ext && mime) {
       cb(null, true);
-    } else {
-      cb(new Error("Chỉ chấp nhận file ảnh!"));
+      return;
     }
+
+    cb(new AppError("Chỉ chấp nhận file ảnh!", 400));
   },
 });
 

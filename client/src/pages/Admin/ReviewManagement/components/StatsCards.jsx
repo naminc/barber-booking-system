@@ -1,4 +1,4 @@
-import { Star, CheckCircle, Clock, XCircle } from "lucide-react";
+import { Star, CheckCircle, Clock } from "lucide-react";
 
 export default function StatsCards({ stats }) {
   const statsConfig = [

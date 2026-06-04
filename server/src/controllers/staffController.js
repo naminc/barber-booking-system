@@ -1,140 +1,145 @@
 const staffService = require("../services/staffService");
+const apiResponse = require("../utils/apiResponse");
+const asyncHandler = require("../utils/asyncHandler");
 
-exports.getAll = async (req, res) => {
-  try {
-    const { page, limit, sort, search } = req.query;
+const getQueryOptions = (query) => {
+  const { page, limit, sort, search } = query;
+  const filter = {};
 
-    // Parse filter parameters (filter[status], filter[field])
-    const filter = {};
-    Object.keys(req.query).forEach((key) => {
-      if (key.startsWith("filter[") && key.endsWith("]")) {
-        const filterKey = key.slice(7, -1);
-        filter[filterKey] = req.query[key];
+  Object.keys(query).forEach((key) => {
+    if (key.startsWith("filter[") && key.endsWith("]")) {
+      filter[key.slice(7, -1)] = query[key];
+    }
+  });
+
+  const hasParams =
+    page || limit || sort || search || Object.keys(filter).length > 0;
+
+  return hasParams
+    ? {
+        page,
+        limit,
+        sort,
+        search,
+        filter,
       }
-    });
+    : null;
+};
 
-    const hasParams =
-      page || limit || sort || search || Object.keys(filter).length > 0;
+const getImageUrl = (req, existingImage = null) => {
+  if (req.file) {
+    return `/uploads/${req.file.filename}`;
+  }
 
-    const staff = await staffService.getAllStaff(
-      hasParams
-        ? {
-            page,
-            limit,
-            sort,
-            search,
-            filter,
-          }
-        : null
+  if (req.body.image !== undefined) {
+    return req.body.image;
+  }
+
+  return existingImage;
+};
+
+exports.getAll = asyncHandler(async (req, res) => {
+  const staff = await staffService.getAllStaff(getQueryOptions(req.query));
+
+  if (staff?.pagination) {
+    return apiResponse.paginated(
+      res,
+      staff.data,
+      staff.pagination,
+      "Lấy danh sách thợ thành công"
     );
-
-    res.json(staff);
-  } catch (err) {
-    res.status(500).json({ error: err.message || "Lỗi khi lấy danh sách thợ" });
   }
-};
 
-exports.getById = async (req, res) => {
-  try {
-    const { id } = req.params;
-    const staff = await staffService.getStaffById(id);
-    if (!staff) return res.status(404).json({ error: "Thợ không tồn tại" });
-    res.json(staff);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
+  return apiResponse.success(res, staff, "Lấy danh sách thợ thành công", 200, {
+    staff,
+  });
+});
+
+exports.getById = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const staff = await staffService.getStaffById(id);
+
+  if (!staff) {
+    return apiResponse.notFound(res, "Thợ không tồn tại");
   }
-};
 
-exports.getStats = async (req, res) => {
-  try {
-    const stats = await staffService.getStaffStats();
-    res.json(stats);
-  } catch (err) {
-    res.status(500).json({ error: err.message || "Lỗi khi lấy thống kê thợ" });
+  return apiResponse.success(res, staff, "Lấy thông tin thợ thành công", 200, {
+    staff,
+  });
+});
+
+exports.getStats = asyncHandler(async (req, res) => {
+  const stats = await staffService.getStaffStats();
+  return apiResponse.success(res, stats, "Lấy thống kê thợ thành công", 200, {
+    ...stats,
+  });
+});
+
+exports.create = asyncHandler(async (req, res) => {
+  const { name, specialization, phone, experience, status } = req.body;
+  const imageUrl = getImageUrl(req);
+
+  if (!name || !specialization || !phone) {
+    return apiResponse.validationError(
+      res,
+      "Tất cả các trường đều là bắt buộc"
+    );
   }
-};
 
-exports.create = async (req, res) => {
-  try {
-    const { name, specialization, phone, experience, image, status } = req.body;
+  const result = await staffService.createStaff({
+    name,
+    specialization,
+    phone,
+    experience,
+    image: imageUrl,
+    status: status || "active",
+  });
 
-    // Support both file upload and image URL from body
-    const imageUrl = req.file ? `/uploads/${req.file.filename}` : image || null;
+  return apiResponse.created(res, result, "Thợ được tạo thành công");
+});
 
-    if (!name || !specialization || !phone)
-      return res
-        .status(400)
-        .json({ error: "Tất cả các trường đều là bắt buộc" });
+exports.update = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const { name, specialization, phone, experience, status } = req.body;
+  const existingStaff = await staffService.getStaffById(id);
 
-    const result = await staffService.createStaff({
-      name,
-      specialization,
-      phone,
-      experience,
-      image: imageUrl,
-      status: status || "active",
-    });
-
-    res.status(201).json({ message: "Thợ được tạo thành công", data: result });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
+  if (!existingStaff) {
+    return apiResponse.notFound(res, "Thợ không tồn tại");
   }
-};
 
-exports.update = async (req, res) => {
-  try {
-    const { id } = req.params;
-    const { name, specialization, phone, experience, image, status } = req.body;
-
-    // Kiểm tra nếu thợ tồn tại
-    const existingStaff = await staffService.getStaffById(id);
-    if (!existingStaff) {
-      return res.status(404).json({ error: "Thợ không tồn tại" });
-    }
-
-    // Xử lý cả file upload và URL ảnh từ body
-    let imageUrl;
-    if (req.file) {
-      imageUrl = `/uploads/${req.file.filename}`;
-    } else if (image !== undefined) {
-      imageUrl = image; // Sử dụng URL được cung cấp (có thể là chuỗi rỗng để xóa ảnh)
-    } else {
-      imageUrl = existingStaff.image; // Giữ nguyên ảnh hiện tại
-    }
-
-    if (!name || !specialization || !phone)
-      return res
-        .status(400)
-        .json({ error: "Tất cả các trường đều là bắt buộc" });
-
-    await staffService.updateStaff(id, {
-      name,
-      specialization,
-      phone,
-      experience,
-      image: imageUrl,
-      status,
-    });
-
-    res.json({ message: "Thợ được cập nhật thành công" });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
+  if (!name || !specialization || !phone) {
+    return apiResponse.validationError(
+      res,
+      "Tất cả các trường đều là bắt buộc"
+    );
   }
-};
 
-exports.delete = async (req, res) => {
-  try {
-    const { id } = req.params;
+  const result = await staffService.updateStaff(id, {
+    name,
+    specialization,
+    phone,
+    experience,
+    image: getImageUrl(req, existingStaff.image),
+    status,
+  });
 
-    // Kiểm tra nếu thợ tồn tại
-    const existingStaff = await staffService.getStaffById(id);
-    if (!existingStaff) {
-      return res.status(404).json({ error: "Thợ không tồn tại" });
-    }
+  return apiResponse.success(
+    res,
+    result,
+    "Thợ được cập nhật thành công",
+    200,
+    { staff: result }
+  );
+});
 
-    await staffService.deleteStaff(id);
-    res.json({ message: "Thợ được xóa thành công" });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
+exports.delete = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const existingStaff = await staffService.getStaffById(id);
+
+  if (!existingStaff) {
+    return apiResponse.notFound(res, "Thợ không tồn tại");
   }
-};
+
+  await staffService.deleteStaff(id);
+  return apiResponse.deleted(res, "Thợ được xóa thành công");
+});

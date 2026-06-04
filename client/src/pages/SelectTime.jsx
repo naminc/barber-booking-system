@@ -1,10 +1,9 @@
-import React, { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { toast } from "react-toastify";
 import Header from "../components/Header";
 import BookingProgressIndicator from "../components/BookingProgressIndicator";
 import {
   FaClock,
-  FaArrowRight,
   FaArrowLeft,
   FaCalendarAlt,
   FaCheckCircle,

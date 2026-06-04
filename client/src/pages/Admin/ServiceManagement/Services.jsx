@@ -1,7 +1,8 @@
-import { useState, useEffect, useCallback } from "react";
+﻿import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { Plus, RefreshCw, Scissors } from "lucide-react";
 import toast, { Toaster } from "react-hot-toast";
+import { getApiErrorMessage } from "../../../api/apiResponse";
 import { useServices, useDebounce } from "../../../hooks";
 import LoadingState from "../../../components/LoadingState";
 import ErrorState from "../../../components/ErrorState";
@@ -90,7 +91,6 @@ export default function Services() {
     };
 
     fetchData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     currentPage,
     itemsPerPage,
@@ -190,7 +190,7 @@ export default function Services() {
 
         toast.success(result.message);
       } catch (err) {
-        toast.error(err.error || "Xóa dịch vụ thất bại");
+        toast.error(getApiErrorMessage(err, "Xóa dịch vụ thất bại"));
       } finally {
         setDeleting(null);
       }

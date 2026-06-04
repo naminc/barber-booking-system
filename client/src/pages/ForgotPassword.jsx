@@ -1,6 +1,7 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { FaEnvelope, FaArrowLeft, FaPaperPlane } from "react-icons/fa";
+import { getApiErrorMessage } from "../api/apiResponse";
 import authApi from "../api/authApi";
 import "../theme.css";
 
@@ -25,8 +26,9 @@ const ForgotPassword = () => {
       await authApi.forgotPassword(email);
       setSent(true);
     } catch (err) {
-      const errorMsg = err.response?.data?.error || err.message || "Gửi yêu cầu thất bại. Vui lòng thử lại.";
-      setError(errorMsg);
+      setError(
+        getApiErrorMessage(err, "Gửi yêu cầu thất bại. Vui lòng thử lại.")
+      );
     } finally {
       setLoading(false);
     }

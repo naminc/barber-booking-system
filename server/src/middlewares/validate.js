@@ -1,3 +1,5 @@
+const apiResponse = require("../utils/apiResponse");
+
 module.exports = (schema, source = "body") => {
   return (req, res, next) => {
     const { error } = schema.validate(req[source], {
@@ -6,12 +8,8 @@ module.exports = (schema, source = "body") => {
       stripUnknown: true,
     });
     if (error) {
-      return res.status(400).json({
-        success: false,
-        error: error.details[0].message,
-        message: error.details[0].message,
-        field: error.details[0].path[0],
-      });
+      const detail = error.details[0];
+      return apiResponse.validationError(res, detail.message, detail.path[0]);
     }
     next();
   };

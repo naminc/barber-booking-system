@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import { FaLock, FaArrowLeft, FaCheckCircle } from "react-icons/fa";
+import { getApiErrorMessage } from "../api/apiResponse";
 import authApi from "../api/authApi";
 import "../theme.css";
 
@@ -53,8 +54,9 @@ const ResetPassword = () => {
         navigate("/login");
       }, 2000);
     } catch (err) {
-      const errorMsg = err.response?.data?.error || err.message || "Đặt lại mật khẩu thất bại. Vui lòng thử lại.";
-      setError(errorMsg);
+      setError(
+        getApiErrorMessage(err, "Đặt lại mật khẩu thất bại. Vui lòng thử lại.")
+      );
     } finally {
       setLoading(false);
     }

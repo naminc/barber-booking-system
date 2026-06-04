@@ -1,5 +1,4 @@
-import React from "react";
-import others2Img from "../imgs/02.jpg";
+﻿import others2Img from "../imgs/02.jpg";
 import others1Img from "../imgs/01.jpg";
 import { useSettingsContext } from "../context/SettingsContext";
 const About = () => {

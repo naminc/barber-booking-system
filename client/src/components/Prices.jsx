@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+﻿import { useEffect } from "react";
 import { useServices } from "../hooks";
 
 const Prices = () => {
@@ -7,7 +7,6 @@ const Prices = () => {
   // Fetch services khi component mount
   useEffect(() => {
     fetchServices();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const formatPrice = (price) => {

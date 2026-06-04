@@ -1,85 +1,85 @@
 const contactService = require("../services/contactService");
+const apiResponse = require("../utils/apiResponse");
+const asyncHandler = require("../utils/asyncHandler");
 
-exports.getAll = async (req, res) => {
-  try {
-    const contacts = await contactService.getAllContacts();
-    res.json(contacts);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
+exports.getAll = asyncHandler(async (req, res) => {
+  const contacts = await contactService.getAllContacts();
+  return apiResponse.success(res, contacts, "Lấy danh sách liên hệ thành công", 200, {
+    contacts,
+  });
+});
+
+exports.getById = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const contact = await contactService.getContactById(id);
+
+  if (!contact) {
+    return apiResponse.notFound(res, "Liên hệ không tồn tại");
   }
-};
 
-exports.getById = async (req, res) => {
-  try {
-    const { id } = req.params;
-    const contact = await contactService.getContactById(id);
-    if (!contact) {
-      return res.status(404).json({ error: "Liên hệ không tồn tại" });
-    }
-    res.json(contact);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
+  return apiResponse.success(res, contact, "Lấy thông tin liên hệ thành công", 200, {
+    contact,
+  });
+});
+
+exports.create = asyncHandler(async (req, res) => {
+  const { name, email, phone, subject, message } = req.body;
+
+  if (!name || !email || !phone || !message) {
+    return apiResponse.validationError(
+      res,
+      "Vui lòng điền đầy đủ thông tin"
+    );
   }
-};
 
-exports.create = async (req, res) => {
-  try {
-    const { name, email, phone, subject, message } = req.body;
+  const contactId = await contactService.createContact({
+    name,
+    email,
+    phone,
+    subject: subject || "Liên hệ từ website",
+    message,
+  });
 
-    if (!name || !email || !phone || !message) {
-      return res.status(400).json({ error: "Vui lòng điền đầy đủ thông tin" });
-    }
+  return apiResponse.success(
+    res,
+    { contactId },
+    "Gửi liên hệ thành công! Chúng tôi sẽ phản hồi sớm nhất.",
+    201,
+    { contactId }
+  );
+});
 
-    const contactId = await contactService.createContact({
-      name,
-      email,
-      phone,
-      subject: subject || "Liên hệ từ website",
-      message,
-    });
+exports.delete = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const contact = await contactService.getContactById(id);
 
-    res.status(201).json({
-      message: "Gửi liên hệ thành công! Chúng tôi sẽ phản hồi sớm nhất.",
-      contactId,
-    });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
+  if (!contact) {
+    return apiResponse.notFound(res, "Liên hệ không tồn tại");
   }
-};
 
-exports.delete = async (req, res) => {
-  try {
-    const { id } = req.params;
+  await contactService.deleteContact(id);
+  return apiResponse.deleted(res, "Xóa liên hệ thành công");
+});
 
-    const contact = await contactService.getContactById(id);
-    if (!contact) {
-      return res.status(404).json({ error: "Liên hệ không tồn tại" });
-    }
+exports.updateStatus = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const { status } = req.body;
 
-    await contactService.deleteContact(id);
-    res.json({ message: "Xóa liên hệ thành công" });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
+  if (!status || !["unread", "read"].includes(status)) {
+    return apiResponse.validationError(res, "Trạng thái không hợp lệ");
   }
-};
 
-exports.updateStatus = async (req, res) => {
-  try {
-    const { id } = req.params;
-    const { status } = req.body;
-
-    if (!status || !["unread", "read"].includes(status)) {
-      return res.status(400).json({ error: "Trạng thái không hợp lệ" });
-    }
-
-    const contact = await contactService.getContactById(id);
-    if (!contact) {
-      return res.status(404).json({ error: "Liên hệ không tồn tại" });
-    }
-
-    await contactService.updateContactStatus(id, status);
-    res.json({ message: "Cập nhật trạng thái thành công" });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
+  const contact = await contactService.getContactById(id);
+  if (!contact) {
+    return apiResponse.notFound(res, "Liên hệ không tồn tại");
   }
-};
+
+  const result = await contactService.updateContactStatus(id, status);
+  return apiResponse.success(
+    res,
+    result,
+    "Cập nhật trạng thái thành công",
+    200,
+    { contact: result }
+  );
+});

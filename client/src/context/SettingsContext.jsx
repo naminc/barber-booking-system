@@ -1,19 +1,19 @@
-import { createContext, useContext, useState, useEffect } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
+import { getApiErrorMessage, unwrapApiData } from "../api/apiResponse";
 import settingsApi from "../api/settingsApi";
 
 const SettingsContext = createContext();
 
-// Provider cho context settings
 export function SettingsProvider({ children }) {
   const [settings, setSettings] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Lấy cấu hình
   const fetchSettings = async () => {
     try {
       setLoading(true);
-      const data = await settingsApi.getSettings();
+      const response = await settingsApi.getSettings();
+      const data = unwrapApiData(response, "settings", {});
       setSettings(data || {});
       setError(null);
     } catch (err) {
@@ -24,27 +24,21 @@ export function SettingsProvider({ children }) {
     }
   };
 
-  // Cập nhật cấu hình
   const updateSettings = async (newSettings) => {
     try {
-      // settingsApi returns the data object directly (the updated settings)
-      const updated = await settingsApi.updateSettings(newSettings);
+      const response = await settingsApi.updateSettings(newSettings);
+      const updated = unwrapApiData(response, "settings", response);
       setSettings(updated);
       return updated;
     } catch (err) {
-      // Re-throw with proper error message
-      const errorMessage = 
-        err.response?.data?.message || 
-        err.response?.data?.error || 
-        err.message || 
-        "Cập nhật thất bại";
-      const error = new Error(errorMessage);
+      const error = new Error(
+        getApiErrorMessage(err, "Cập nhật thất bại")
+      );
       error.response = err.response;
       throw error;
     }
   };
 
-  // Lấy giá trị của cấu hình
   const getSetting = (key, defaultValue = null) => {
     return settings?.[key] ?? defaultValue;
   };
@@ -53,7 +47,6 @@ export function SettingsProvider({ children }) {
     fetchSettings();
   }, []);
 
-  // Giá trị của context
   const value = {
     settings,
     loading,
@@ -70,7 +63,6 @@ export function SettingsProvider({ children }) {
   );
 }
 
-// Hook để sử dụng context
 export function useSettingsContext() {
   const context = useContext(SettingsContext);
   if (!context) {

@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+﻿import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import Header from "../components/Header";
 import {
@@ -50,7 +50,6 @@ const EditProfile = () => {
         password: "",
       });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userData]); // Only depend on userData
 
   // Show fetch error if any (only once)
@@ -58,7 +57,6 @@ const EditProfile = () => {
     if (fetchError) {
       showError(fetchError);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fetchError]); // Only depend on fetchError
 
   // Handle form change with notification clearing

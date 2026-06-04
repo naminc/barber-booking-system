@@ -1,60 +1,60 @@
 const dashboardService = require("../services/dashboardService");
+const apiResponse = require("../utils/apiResponse");
+const asyncHandler = require("../utils/asyncHandler");
 
-exports.getStats = async (req, res) => {
-  try {
-    const stats = await dashboardService.getDashboardStats();
-    res.json(stats);
-  } catch (err) {
-    res.status(500).json({
-      error: err.message || "Lấy thống kê bảng điều khiển thất bại",
-    });
-  }
-};
+exports.getStats = asyncHandler(async (req, res) => {
+  const stats = await dashboardService.getDashboardStats();
+  return apiResponse.success(
+    res,
+    stats,
+    "Lấy thống kê bảng điều khiển thành công",
+    200,
+    { ...stats }
+  );
+});
 
-exports.getRecentAppointments = async (req, res) => {
-  try {
-    const limit = parseInt(req.query.limit) || 10;
-    const appointments = await dashboardService.getRecentAppointments(limit);
-    res.json(appointments);
-  } catch (err) {
-    res.status(500).json({
-      error: err.message || "Lấy danh sách lịch hẹn gần đây thất bại",
-    });
-  }
-};
+exports.getRecentAppointments = asyncHandler(async (req, res) => {
+  const limit = parseInt(req.query.limit) || 10;
+  const appointments = await dashboardService.getRecentAppointments(limit);
 
-exports.getUpcomingAppointments = async (req, res) => {
-  try {
-    const limit = parseInt(req.query.limit) || 10;
-    const appointments = await dashboardService.getUpcomingAppointments(limit);
-    res.json(appointments);
-  } catch (err) {
-    res.status(500).json({
-      error: err.message || "Lấy danh sách lịch hẹn sắp tới thất bại",
-    });
-  }
-};
+  return apiResponse.success(
+    res,
+    appointments,
+    "Lấy danh sách lịch hẹn gần đây thành công",
+    200,
+    { appointments }
+  );
+});
 
-exports.getRevenueByMonth = async (req, res) => {
-  try {
-    const year = parseInt(req.query.year) || new Date().getFullYear();
-    const data = await dashboardService.getRevenueByMonth(year);
-    res.json(data);
-  } catch (err) {
-    res.status(500).json({
-      error: err.message || "Lấy thống kê doanh thu theo tháng thất bại",
-    });
-  }
-};
+exports.getUpcomingAppointments = asyncHandler(async (req, res) => {
+  const limit = parseInt(req.query.limit) || 10;
+  const appointments = await dashboardService.getUpcomingAppointments(limit);
 
-exports.getTodayStats = async (req, res) => {
-  try {
-    const stats = await dashboardService.getTodayStats();
-    res.json(stats);
-  } catch (err) {
-    res.status(500).json({
-      error: err.message || "Lấy thống kê hôm nay thất bại",
-    });
-  }
-};
+  return apiResponse.success(
+    res,
+    appointments,
+    "Lấy danh sách lịch hẹn sắp tới thành công",
+    200,
+    { appointments }
+  );
+});
 
+exports.getRevenueByMonth = asyncHandler(async (req, res) => {
+  const year = parseInt(req.query.year) || new Date().getFullYear();
+  const revenue = await dashboardService.getRevenueByMonth(year);
+
+  return apiResponse.success(
+    res,
+    revenue,
+    "Lấy thống kê doanh thu theo tháng thành công",
+    200,
+    { revenue }
+  );
+});
+
+exports.getTodayStats = asyncHandler(async (req, res) => {
+  const stats = await dashboardService.getTodayStats();
+  return apiResponse.success(res, stats, "Lấy thống kê hôm nay thành công", 200, {
+    ...stats,
+  });
+});

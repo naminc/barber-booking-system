@@ -1,34 +1,30 @@
 import { useState, useCallback } from "react";
 import appointmentsApi from "../api/appointmentsApi";
+import {
+  getApiErrorMessage,
+  unwrapApiList,
+  unwrapPaginatedResponse,
+} from "../api/apiResponse";
 
-// Hook để sử dụng appointments
 export const useAppointments = () => {
   const [appointments, setAppointments] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  // Lấy appointments của user hiện tại
   const fetchMyAppointments = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
       const response = await appointmentsApi.getMyAppointments();
+      const data = unwrapApiList(response);
 
-      if (Array.isArray(response)) {
-        setAppointments(response);
-        return response;
-      } else if (response.data && Array.isArray(response.data)) {
-        setAppointments(response.data);
-        return response.data;
-      } else {
-        setAppointments([]);
-        return [];
-      }
+      setAppointments(data);
+      return data;
     } catch (err) {
-      const errorMessage =
-        err.response?.data?.error ||
-        err.response?.data?.message ||
-        "Không thể tải danh sách lịch hẹn";
+      const errorMessage = getApiErrorMessage(
+        err,
+        "Không thể tải danh sách lịch hẹn"
+      );
       setError(errorMessage);
       throw err;
     } finally {
@@ -36,18 +32,16 @@ export const useAppointments = () => {
     }
   }, []);
 
-  // Tạo appointment mới
   const createAppointment = useCallback(async (data) => {
     try {
       setLoading(true);
       setError(null);
-      const response = await appointmentsApi.createAppointment(data);
-      return response;
+      return await appointmentsApi.createAppointment(data);
     } catch (err) {
-      const errorMessage =
-        err.response?.data?.error ||
-        err.response?.data?.message ||
-        "Có lỗi xảy ra khi đặt lịch";
+      const errorMessage = getApiErrorMessage(
+        err,
+        "Có lỗi xảy ra khi đặt lịch"
+      );
       setError(errorMessage);
       throw err;
     } finally {
@@ -55,34 +49,22 @@ export const useAppointments = () => {
     }
   }, []);
 
-  // Lấy tất cả appointments (admin) với pagination, filter, sort, search
   const fetchAllAppointments = useCallback(async (params = {}) => {
     try {
       setLoading(true);
       setError(null);
       const response = await appointmentsApi.getAllAppointments(params);
+      const result = unwrapPaginatedResponse(response);
 
-      // Nếu response có cấu trúc pagination
-      if (response.data && response.pagination) {
-        setAppointments(response.data);
-        return response; // Trả về cả data và pagination info
-      }
-      // Backward compatibility - nếu response là array
-      else if (Array.isArray(response)) {
-        setAppointments(response);
-        return { data: response };
-      } else if (response.data && Array.isArray(response.data)) {
-        setAppointments(response.data);
-        return { data: response.data };
-      } else {
-        setAppointments([]);
-        return { data: [] };
-      }
+      setAppointments(result.data);
+      return result.pagination
+        ? { data: result.data, pagination: result.pagination }
+        : { data: result.data };
     } catch (err) {
-      const errorMessage =
-        err.response?.data?.error ||
-        err.response?.data?.message ||
-        "Không thể tải danh sách lịch hẹn";
+      const errorMessage = getApiErrorMessage(
+        err,
+        "Không thể tải danh sách lịch hẹn"
+      );
       setError(errorMessage);
       throw err;
     } finally {
@@ -90,7 +72,6 @@ export const useAppointments = () => {
     }
   }, []);
 
-  // Cập nhật trạng thái appointment (admin)
   const updateAppointmentStatus = useCallback(async (id, status) => {
     try {
       const response = await appointmentsApi.updateAppointmentStatus(
@@ -98,7 +79,6 @@ export const useAppointments = () => {
         status
       );
 
-      // Cập nhật state local
       setAppointments((prevAppointments) =>
         prevAppointments.map((appointment) =>
           appointment.id === id ? { ...appointment, status } : appointment
@@ -107,87 +87,62 @@ export const useAppointments = () => {
 
       return response;
     } catch (err) {
-      const errorMessage =
-        err.response?.data?.error ||
-        err.response?.data?.message ||
-        "Cập nhật trạng thái thất bại";
-      throw { error: errorMessage };
+      throw {
+        error: getApiErrorMessage(err, "Cập nhật trạng thái thất bại"),
+      };
     }
   }, []);
 
-  // Xóa appointment
   const deleteAppointment = useCallback(async (id) => {
     try {
-      const response = await appointmentsApi.deleteAppointment(id);
+      await appointmentsApi.deleteAppointment(id);
 
-      // Cập nhật state local
       setAppointments((prevAppointments) =>
         prevAppointments.filter((appointment) => appointment.id !== id)
       );
 
       return { success: true, message: "Xóa lịch hẹn thành công" };
     } catch (err) {
-      const errorMessage =
-        err.response?.data?.error ||
-        err.response?.data?.message ||
-        "Xóa lịch hẹn thất bại";
-      throw { error: errorMessage };
+      throw {
+        error: getApiErrorMessage(err, "Xóa lịch hẹn thất bại"),
+      };
     }
   }, []);
 
-  // Cập nhật appointment
   const updateAppointment = useCallback(async (id, data) => {
     try {
       const response = await appointmentsApi.updateAppointment(id, data);
+      const appointmentData = response?.appointment || response?.data || {};
 
-      // Cập nhật state local
       setAppointments((prevAppointments) =>
         prevAppointments.map((appointment) =>
-          appointment.id === id
-            ? { ...appointment, ...response.appointment }
-            : appointment
+          appointment.id === id ? { ...appointment, ...appointmentData } : appointment
         )
       );
 
       return response;
     } catch (err) {
-      const errorMessage =
-        err.response?.data?.error ||
-        err.response?.data?.message ||
-        "Cập nhật lịch hẹn thất bại";
-      throw { error: errorMessage };
+      throw {
+        error: getApiErrorMessage(err, "Cập nhật lịch hẹn thất bại"),
+      };
     }
   }, []);
 
-  // Lấy thống kê appointments (admin)
   const fetchAppointmentStats = useCallback(async () => {
-    try {
-      const response = await appointmentsApi.getAppointmentStats();
-      return response;
-    } catch (err) {
-      throw err;
-    }
+    return await appointmentsApi.getAppointmentStats();
   }, []);
 
-  // Lấy appointments theo staff ID
   const fetchAppointmentsByStaffId = useCallback(async (staffId) => {
     try {
       setLoading(true);
       setError(null);
       const response = await appointmentsApi.getAppointmentsByStaffId(staffId);
-
-      if (Array.isArray(response)) {
-        return response;
-      } else if (response.data && Array.isArray(response.data)) {
-        return response.data;
-      } else {
-        return [];
-      }
+      return unwrapApiList(response);
     } catch (err) {
-      const errorMessage =
-        err.response?.data?.error ||
-        err.response?.data?.message ||
-        "Không thể tải danh sách lịch hẹn";
+      const errorMessage = getApiErrorMessage(
+        err,
+        "Không thể tải danh sách lịch hẹn"
+      );
       setError(errorMessage);
       throw err;
     } finally {
@@ -195,7 +150,6 @@ export const useAppointments = () => {
     }
   }, []);
 
-  // Lấy appointments theo khoảng thời gian
   const fetchAppointmentsByDateRange = useCallback(
     async (startDate, endDate) => {
       try {
@@ -205,19 +159,12 @@ export const useAppointments = () => {
           startDate,
           endDate
         );
-
-        if (Array.isArray(response)) {
-          return response;
-        } else if (response.data && Array.isArray(response.data)) {
-          return response.data;
-        } else {
-          return [];
-        }
+        return unwrapApiList(response);
       } catch (err) {
-        const errorMessage =
-          err.response?.data?.error ||
-          err.response?.data?.message ||
-          "Không thể tải danh sách lịch hẹn";
+        const errorMessage = getApiErrorMessage(
+          err,
+          "Không thể tải danh sách lịch hẹn"
+        );
         setError(errorMessage);
         throw err;
       } finally {
@@ -227,12 +174,10 @@ export const useAppointments = () => {
     []
   );
 
-  // Hủy appointment (user)
   const cancelAppointment = useCallback(async (id) => {
     try {
       const response = await appointmentsApi.cancelAppointment(id);
 
-      // Cập nhật state local
       setAppointments((prevAppointments) =>
         prevAppointments.map((appointment) =>
           appointment.id === id
@@ -243,11 +188,9 @@ export const useAppointments = () => {
 
       return response;
     } catch (err) {
-      const errorMessage =
-        err.response?.data?.error ||
-        err.response?.data?.message ||
-        "Hủy lịch hẹn thất bại";
-      throw { error: errorMessage };
+      throw {
+        error: getApiErrorMessage(err, "Hủy lịch hẹn thất bại"),
+      };
     }
   }, []);
 

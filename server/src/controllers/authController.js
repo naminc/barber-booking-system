@@ -1,74 +1,44 @@
 const authService = require("../services/authService");
+const apiResponse = require("../utils/apiResponse");
+const asyncHandler = require("../utils/asyncHandler");
 
-exports.register = async (req, res) => {
-  try {
-    const result = await authService.register(req.body);
-    res.status(201).json({
-      message: "Đăng ký thành công",
-      user: result.user,
-      token: result.token,
-    });
-  } catch (err) {
-    const statusCode = err.statusCode || 400;
-    res.status(statusCode).json({ 
-      error: err.message || "Đăng ký thất bại",
-      details: process.env.NODE_ENV === 'development' ? err.stack : undefined
-    });
+exports.register = asyncHandler(async (req, res) => {
+  const result = await authService.register(req.body);
+
+  return apiResponse.success(res, result, "Đăng ký thành công", 201, {
+    user: result.user,
+    token: result.token,
+  });
+});
+
+exports.login = asyncHandler(async (req, res) => {
+  const { email, password } = req.body;
+
+  if (!email || !password) {
+    return apiResponse.validationError(
+      res,
+      "Email và mật khẩu không được để trống"
+    );
   }
-};
 
-exports.login = async (req, res) => {
-  try {
-    const { email, password } = req.body;
-    
-    if (!email || !password) {
-      return res.status(400).json({ 
-        error: "Email và mật khẩu không được để trống" 
-      });
-    }
+  const result = await authService.login(email, password);
 
-    const result = await authService.login(email, password);
-    res.json({
-      message: "Đăng nhập thành công",
-      user: result.user,
-      token: result.token,
-    });
-  } catch (err) {
-    
-    const errorMessage = err.message || "Đăng nhập thất bại";
-    const statusCode = err.statusCode || 400;
-    
-    res.status(statusCode).json({ 
-      error: errorMessage,
-      details: process.env.NODE_ENV === 'development' ? err.stack : undefined
-    });
-  }
-};
+  return apiResponse.success(res, result, "Đăng nhập thành công", 200, {
+    user: result.user,
+    token: result.token,
+  });
+});
 
-exports.forgotPassword = async (req, res) => {
-  try {
-    const { email } = req.body;
-    const result = await authService.forgotPassword(email);
-    res.json(result);
-  } catch (err) {
-    const statusCode = err.statusCode || 500;
-    res.status(statusCode).json({
-      error: err.message || "Không thể xử lý yêu cầu",
-      details: process.env.NODE_ENV === 'development' ? err.stack : undefined
-    });
-  }
-};
+exports.forgotPassword = asyncHandler(async (req, res) => {
+  const { email } = req.body;
+  const result = await authService.forgotPassword(email);
 
-exports.resetPassword = async (req, res) => {
-  try {
-    const { token, password } = req.body;
-    const result = await authService.resetPassword(token, password);
-    res.json(result);
-  } catch (err) {
-    const statusCode = err.statusCode || 400;
-    res.status(statusCode).json({
-      error: err.message || "Đặt lại mật khẩu thất bại",
-      details: process.env.NODE_ENV === 'development' ? err.stack : undefined
-    });
-  }
-};
+  return apiResponse.success(res, result, result.message);
+});
+
+exports.resetPassword = asyncHandler(async (req, res) => {
+  const { token, password } = req.body;
+  const result = await authService.resetPassword(token, password);
+
+  return apiResponse.success(res, result, result.message);
+});

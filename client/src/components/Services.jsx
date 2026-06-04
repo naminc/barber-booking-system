@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+﻿import { useEffect } from "react";
 import beard from "../imgs/beard.png";
 import bottle from "../imgs/bottle.png";
 import hairDrayer from "../imgs/hair-dryer.png";
@@ -17,7 +17,6 @@ const Services = () => {
   // Fetch services khi component mount
   useEffect(() => {
     fetchServices();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const getImageUrl = (imagePath) => {

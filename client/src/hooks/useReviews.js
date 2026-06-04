@@ -1,5 +1,10 @@
 import { useState, useCallback } from "react";
 import reviewsApi from "../api/reviewsApi";
+import {
+  getApiErrorMessage,
+  unwrapApiData,
+  unwrapPaginatedResponse,
+} from "../api/apiResponse";
 
 export const useReviews = () => {
   const [reviews, setReviews] = useState([]);
@@ -11,30 +16,17 @@ export const useReviews = () => {
       setLoading(true);
       setError(null);
       const response = await reviewsApi.getAllReviews(params);
+      const result = unwrapPaginatedResponse(response, "reviews");
 
-      // Xử lý response có pagination
-      if (response.data && response.pagination) {
-        setReviews(response.data);
-        return response;
-      }
-
-      // Xử lý các định dạng phản hồi khác nhau
-      if (Array.isArray(response)) {
-        setReviews(response);
-      } else if (response.data && Array.isArray(response.data)) {
-        setReviews(response.data);
-      } else if (response.reviews && Array.isArray(response.reviews)) {
-        setReviews(response.reviews);
-      } else {
-        setReviews([]);
-      }
-
-      return response;
+      setReviews(result.data);
+      return result.pagination
+        ? { data: result.data, pagination: result.pagination }
+        : response;
     } catch (err) {
-      const errorMessage =
-        err.response?.data?.error ||
-        err.response?.data?.message ||
-        "Không thể tải danh sách đánh giá";
+      const errorMessage = getApiErrorMessage(
+        err,
+        "Không thể tải danh sách đánh giá"
+      );
       setError(errorMessage);
       throw err;
     } finally {
@@ -42,7 +34,6 @@ export const useReviews = () => {
     }
   }, []);
 
-  // Xóa đánh giá
   const deleteReview = useCallback(async (reviewId) => {
     try {
       await reviewsApi.deleteReview(reviewId);
@@ -51,37 +42,31 @@ export const useReviews = () => {
       );
       return { success: true, message: "Xóa đánh giá thành công" };
     } catch (err) {
-      const errorMessage =
-        err.response?.data?.error ||
-        err.response?.data?.message ||
-        "Xóa đánh giá thất bại";
-      throw { error: errorMessage };
+      throw {
+        error: getApiErrorMessage(err, "Xóa đánh giá thất bại"),
+      };
     }
   }, []);
 
-  // Cập nhật đánh giá
   const updateReview = useCallback(async (reviewId, data) => {
     try {
       const response = await reviewsApi.updateReview(reviewId, data);
+      const reviewData = unwrapApiData(response, "review", {});
 
-      // Cập nhật state local
       setReviews((prevReviews) =>
         prevReviews.map((review) =>
-          review.id === reviewId ? { ...review, ...response.review } : review
+          review.id === reviewId ? { ...review, ...reviewData } : review
         )
       );
 
       return response;
     } catch (err) {
-      const errorMessage =
-        err.response?.data?.error ||
-        err.response?.data?.message ||
-        "Cập nhật đánh giá thất bại";
-      throw { error: errorMessage };
+      throw {
+        error: getApiErrorMessage(err, "Cập nhật đánh giá thất bại"),
+      };
     }
   }, []);
 
-  // Thay đổi trạng thái đánh giá
   const updateReviewStatus = useCallback(async (reviewId, currentStatus) => {
     try {
       const newStatus =
@@ -90,9 +75,8 @@ export const useReviews = () => {
           : currentStatus === "rejected"
           ? "approved"
           : "approved";
-      const response = await reviewsApi.updateReviewStatus(reviewId, newStatus);
+      await reviewsApi.updateReviewStatus(reviewId, newStatus);
 
-      // Cập nhật state local
       setReviews((prevReviews) =>
         prevReviews.map((review) =>
           review.id === reviewId ? { ...review, status: newStatus } : review
@@ -108,35 +92,29 @@ export const useReviews = () => {
         newStatus,
       };
     } catch (err) {
-      const errorMessage =
-        err.response?.data?.error ||
-        err.response?.data?.message ||
-        "Thay đổi trạng thái thất bại";
-      throw { error: errorMessage };
+      throw {
+        error: getApiErrorMessage(err, "Thay đổi trạng thái thất bại"),
+      };
     }
   }, []);
 
-  // Tạo đánh giá
   const createReview = useCallback(async (data) => {
     try {
       const response = await reviewsApi.createReview(data);
+      const reviewData = unwrapApiData(response, "review", null);
 
-      // Thêm đánh giá mới vào state local
-      if (response.review) {
-        setReviews((prevReviews) => [response.review, ...prevReviews]);
+      if (reviewData) {
+        setReviews((prevReviews) => [reviewData, ...prevReviews]);
       }
 
       return response;
     } catch (err) {
-      const errorMessage =
-        err.response?.data?.error ||
-        err.response?.data?.message ||
-        "Tạo đánh giá thất bại";
-      throw { error: errorMessage };
+      throw {
+        error: getApiErrorMessage(err, "Tạo đánh giá thất bại"),
+      };
     }
   }, []);
 
-  // Hàm lọc đánh giá
   const filterByStatus = useCallback(
     (status) => {
       if (status === "all") return reviews;
@@ -145,7 +123,6 @@ export const useReviews = () => {
     [reviews]
   );
 
-  // Hàm lọc đánh giá theo đánh giá
   const filterByRating = useCallback(
     (rating) => {
       if (rating === "all") return reviews;
@@ -154,7 +131,6 @@ export const useReviews = () => {
     [reviews]
   );
 
-  // Hàm tìm kiếm đánh giá
   const searchReviews = useCallback(
     (searchTerm) => {
       if (!searchTerm) return reviews;

@@ -1,7 +1,8 @@
-import { useState, useEffect, useCallback } from "react";
+﻿import { useState, useEffect, useCallback } from "react";
 import { Calendar, RefreshCw, Plus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import toast, { Toaster } from "react-hot-toast";
+import { getApiErrorMessage } from "../../../api/apiResponse";
 import { useAppointments, useDebounce } from "../../../hooks";
 import LoadingState from "../../../components/LoadingState";
 import ErrorState from "../../../components/ErrorState";
@@ -111,7 +112,6 @@ export default function Appointments() {
     };
 
     fetchData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     currentPage,
     itemsPerPage,
@@ -162,7 +162,7 @@ export default function Appointments() {
         });
       }
     } catch (err) {
-      toast.error(err.error || "Cập nhật trạng thái thất bại");
+      toast.error(getApiErrorMessage(err, "Cập nhật trạng thái thất bại"));
     } finally {
       setUpdating(null);
     }
@@ -220,7 +220,7 @@ export default function Appointments() {
         });
       }
     } catch (err) {
-      toast.error(err.error || "Xóa lịch hẹn thất bại");
+      toast.error(getApiErrorMessage(err, "Xóa lịch hẹn thất bại"));
     } finally {
       setDeleting(null);
     }

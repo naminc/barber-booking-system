@@ -1,14 +1,24 @@
 import { useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import authApi from "../api/authApi";
+import { getApiErrorMessage, unwrapApiData } from "../api/apiResponse";
+
+const getAuthPayload = (response) => {
+  const data = unwrapApiData(response, null, {});
+
+  return {
+    user: response?.user || data?.user,
+    token: response?.token || data?.token,
+  };
+};
 
 export const useAuth = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
+
   const login = useCallback(async (credentials) => {
     const { email, password } = credentials;
 
-    // Validation
     if (!email) {
       throw { error: "Trường email không được để trống." };
     }
@@ -18,31 +28,23 @@ export const useAuth = () => {
 
     try {
       setLoading(true);
-      const res = await authApi.login({ email, password });
+      const response = await authApi.login({ email, password });
+      const { user, token } = getAuthPayload(response);
 
-      if (res.token) {
-        localStorage.setItem("token", res.token);
-        localStorage.setItem("user", JSON.stringify(res.user));
-        return { success: true, user: res.user };
-      } else if (res.error) {
-        throw { error: res.error };
-      } else {
-        throw { error: "Đăng nhập thất bại, vui lòng thử lại." };
+      if (token) {
+        localStorage.setItem("token", token);
+        localStorage.setItem("user", JSON.stringify(user));
+        return { success: true, user };
       }
+
+      throw { error: "Đăng nhập thất bại, vui lòng thử lại." };
     } catch (err) {
-      if (err.response) {
-        const errorMsg =
-          err.response.data?.error ||
-          err.response.data?.message ||
-          `Lỗi ${err.response.status}: ${err.response.statusText}`;
-        throw { error: errorMsg };
-      } else if (err.error) {
-        throw { error: err.error };
-      } else if (err.message) {
-        throw { error: err.message };
-      } else {
-        throw { error: "Có lỗi xảy ra, vui lòng thử lại." };
-      }
+      throw {
+        error: getApiErrorMessage(
+          err,
+          "Có lỗi xảy ra, vui lòng thử lại."
+        ),
+      };
     } finally {
       setLoading(false);
     }
@@ -63,31 +65,23 @@ export const useAuth = () => {
 
     try {
       setLoading(true);
-      const res = await authApi.register({ name, email, password });
+      const response = await authApi.register({ name, email, password });
+      const { user, token } = getAuthPayload(response);
 
-      if (res.token) {
-        localStorage.setItem("token", res.token);
-        localStorage.setItem("user", JSON.stringify(res.user));
-        return { success: true, user: res.user };
-      } else if (res.error) {
-        throw { error: res.error };
-      } else {
-        throw { error: "Đăng ký thất bại, vui lòng thử lại." };
+      if (token) {
+        localStorage.setItem("token", token);
+        localStorage.setItem("user", JSON.stringify(user));
+        return { success: true, user };
       }
+
+      throw { error: "Đăng ký thất bại, vui lòng thử lại." };
     } catch (err) {
-      if (err.response) {
-        const errorMsg =
-          err.response.data?.error ||
-          err.response.data?.message ||
-          `Lỗi ${err.response.status}: ${err.response.statusText}`;
-        throw { error: errorMsg };
-      } else if (err.error) {
-        throw { error: err.error };
-      } else if (err.message) {
-        throw { error: err.message };
-      } else {
-        throw { error: "Có lỗi xảy ra, vui lòng thử lại." };
-      }
+      throw {
+        error: getApiErrorMessage(
+          err,
+          "Có lỗi xảy ra, vui lòng thử lại."
+        ),
+      };
     } finally {
       setLoading(false);
     }

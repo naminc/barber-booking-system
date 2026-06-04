@@ -1,5 +1,4 @@
-import React from "react";
-import "../theme.css";
+﻿import "../theme.css";
 import { useSettingsContext } from "../context/SettingsContext";
 import { formatPhoneForTel, formatPhoneForDisplay } from "../utils/phoneHelper";
 const Hours = () => {

@@ -1,98 +1,114 @@
 const serviceService = require("../services/serviceService");
+const apiResponse = require("../utils/apiResponse");
+const asyncHandler = require("../utils/asyncHandler");
 
-exports.getAll = async (req, res) => {
-  try {
-    const { page = 1, limit = 10, sort = "id:desc", search = "" } = req.query;
+const getQueryOptions = (query) => {
+  const { page = 1, limit = 10, sort = "id:desc", search = "" } = query;
+  const filter = {};
 
-    // Parse filter parameters
-    const filter = {};
-    Object.keys(req.query).forEach((key) => {
-      const match = key.match(/^filter\[(.+)\]$/);
-      if (match) {
-        filter[match[1]] = req.query[key];
-      }
-    });
+  Object.keys(query).forEach((key) => {
+    const match = key.match(/^filter\[(.+)\]$/);
+    if (match) {
+      filter[match[1]] = query[key];
+    }
+  });
 
-    const options = {
-      page: parseInt(page),
-      limit: parseInt(limit),
-      sort,
-      search,
-      filter,
-    };
-
-    const result = await serviceService.getAllService(options);
-    res.json(result);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
+  return {
+    page: parseInt(page, 10),
+    limit: parseInt(limit, 10),
+    sort,
+    search,
+    filter,
+  };
 };
 
-exports.getById = async (req, res) => {
-  try {
-    const { id } = req.params;
-    const service = await serviceService.getServiceById(id);
-    if (!service)
-      return res.status(404).json({ error: "Dịch vụ không tồn tại" });
-    res.json(service);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
+exports.getAll = asyncHandler(async (req, res) => {
+  const result = await serviceService.getAllService(getQueryOptions(req.query));
+
+  if (result?.pagination) {
+    return apiResponse.paginated(
+      res,
+      result.data,
+      result.pagination,
+      "Lấy danh sách dịch vụ thành công"
+    );
   }
-};
 
-exports.create = async (req, res) => {
-  try {
-    const { name, description, price, duration, image, status } = req.body;
-    if (!name || !description || !price || !duration || !image || !status)
-      return res
-        .status(400)
-        .json({ error: "Tất cả các trường đều là bắt buộc" });
-    const result = await serviceService.createService({
-      name,
-      description,
-      price,
-      duration,
-      image,
-      status,
-    });
-    res.json({ message: "Dịch vụ được tạo thành công", data: result });
-  } catch (err) {
-    res.status(500).json({ error: err.message || "Tạo dịch vụ thất bại" });
+  return apiResponse.success(res, result, "Lấy danh sách dịch vụ thành công");
+});
+
+exports.getById = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const service = await serviceService.getServiceById(id);
+
+  if (!service) {
+    return apiResponse.notFound(res, "Dịch vụ không tồn tại");
   }
-};
 
-exports.update = async (req, res) => {
-  try {
-    const { id } = req.params;
-    const { name, description, price, duration, image, status } = req.body;
-    const service = await serviceService.getServiceById(id);
-    if (!service)
-      return res.status(404).json({ error: "Dịch vụ không tồn tại" });
+  return apiResponse.success(
+    res,
+    service,
+    "Lấy thông tin dịch vụ thành công"
+  );
+});
 
-    const result = await serviceService.updateService(id, {
-      name,
-      description,
-      price,
-      duration,
-      image,
-      status,
-    });
-    res.json({ message: "Cập nhật dịch vụ thành công", service: result });
-  } catch (err) {
-    res.status(500).json({ error: err.message || "Cập nhật dịch vụ thất bại" });
+exports.create = asyncHandler(async (req, res) => {
+  const { name, description, price, duration, image, status } = req.body;
+
+  if (!name || !description || !price || !duration || !image || !status) {
+    return apiResponse.validationError(
+      res,
+      "Tất cả các trường đều là bắt buộc"
+    );
   }
-};
 
-exports.delete = async (req, res) => {
-  try {
-    const { id } = req.params;
-    const service = await serviceService.getServiceById(id);
-    if (!service)
-      return res.status(404).json({ error: "Dịch vụ không tồn tại" });
+  const result = await serviceService.createService({
+    name,
+    description,
+    price,
+    duration,
+    image,
+    status,
+  });
 
-    await serviceService.deleteService(id);
-    res.json({ message: "Xóa dịch vụ thành công" });
-  } catch (err) {
-    res.status(500).json({ error: err.message || "Xóa dịch vụ thất bại" });
+  return apiResponse.created(res, result, "Dịch vụ được tạo thành công");
+});
+
+exports.update = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const { name, description, price, duration, image, status } = req.body;
+  const service = await serviceService.getServiceById(id);
+
+  if (!service) {
+    return apiResponse.notFound(res, "Dịch vụ không tồn tại");
   }
-};
+
+  const result = await serviceService.updateService(id, {
+    name,
+    description,
+    price,
+    duration,
+    image,
+    status,
+  });
+
+  return apiResponse.success(
+    res,
+    result,
+    "Cập nhật dịch vụ thành công",
+    200,
+    { service: result }
+  );
+});
+
+exports.delete = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const service = await serviceService.getServiceById(id);
+
+  if (!service) {
+    return apiResponse.notFound(res, "Dịch vụ không tồn tại");
+  }
+
+  await serviceService.deleteService(id);
+  return apiResponse.deleted(res, "Xóa dịch vụ thành công");
+});

@@ -10,6 +10,7 @@ import {
   MessageCircle,
 } from "lucide-react";
 import toast, { Toaster } from "react-hot-toast";
+import { getApiErrorMessage } from "../../api/apiResponse";
 import { useSettingsContext } from "../../context/SettingsContext";
 
 export default function Settings() {
@@ -51,12 +52,9 @@ export default function Settings() {
       await fetchSettings();
       toast.success("Cập nhật thành công!");
     } catch (err) {
-      const errorMessage = 
-        err.response?.data?.message || 
-        err.response?.data?.error || 
-        err.message || 
-        "Cập nhật thất bại. Vui lòng thử lại.";
-      toast.error(errorMessage);
+      toast.error(
+        getApiErrorMessage(err, "Cập nhật thất bại. Vui lòng thử lại.")
+      );
     } finally {
       setSubmitting(false);
     }

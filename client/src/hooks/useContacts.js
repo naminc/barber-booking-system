@@ -1,5 +1,6 @@
 import { useState, useCallback } from "react";
 import contactsApi from "../api/contactsApi";
+import { getApiErrorMessage, unwrapApiList } from "../api/apiResponse";
 
 export const useContacts = () => {
   const [contacts, setContacts] = useState([]);
@@ -11,19 +12,12 @@ export const useContacts = () => {
       setLoading(true);
       setError(null);
       const response = await contactsApi.getAllContacts();
-      
-      if (Array.isArray(response)) {
-        setContacts(response);
-      } else if (response.data && Array.isArray(response.data)) {
-        setContacts(response.data);
-      } else {
-        setContacts([]);
-      }
+      setContacts(unwrapApiList(response, "contacts"));
     } catch (err) {
-      const errorMessage =
-        err.response?.data?.error ||
-        err.response?.data?.message ||
-        "Không thể tải danh sách liên hệ";
+      const errorMessage = getApiErrorMessage(
+        err,
+        "Không thể tải danh sách liên hệ"
+      );
       setError(errorMessage);
     } finally {
       setLoading(false);
@@ -36,7 +30,9 @@ export const useContacts = () => {
       await fetchContacts();
       return response;
     } catch (err) {
-      throw err.response?.data || { error: "Không thể xóa liên hệ" };
+      throw {
+        error: getApiErrorMessage(err, "Không thể xóa liên hệ"),
+      };
     }
   };
 
@@ -46,7 +42,9 @@ export const useContacts = () => {
       await fetchContacts();
       return response;
     } catch (err) {
-      throw err.response?.data || { error: "Không thể cập nhật trạng thái" };
+      throw {
+        error: getApiErrorMessage(err, "Không thể cập nhật trạng thái"),
+      };
     }
   };
 
@@ -59,4 +57,3 @@ export const useContacts = () => {
     updateContactStatus,
   };
 };
-

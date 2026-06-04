@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+﻿import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { UserPlus, RefreshCw, Users } from "lucide-react";
 import toast, { Toaster } from "react-hot-toast";
@@ -91,7 +91,6 @@ export default function Staff() {
     };
 
     fetchData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     currentPage,
     itemsPerPage,

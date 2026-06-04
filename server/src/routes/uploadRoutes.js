@@ -1,6 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const upload = require("../middlewares/upload");
+const apiResponse = require("../utils/apiResponse");
 const {
   verifyToken,
   authorizeRoles,
@@ -13,11 +14,17 @@ router.post(
   upload.single("image"),
   (req, res) => {
     if (!req.file) {
-      return res.status(400).json({ error: "Vui lòng chọn file" });
+      return apiResponse.validationError(res, "Vui lòng chọn file", "image");
     }
 
     const imageUrl = `/uploads/${req.file.filename}`;
-    res.json({ imageUrl });
+    return apiResponse.success(
+      res,
+      { imageUrl },
+      "Upload hình ảnh thành công",
+      200,
+      { imageUrl }
+    );
   }
 );
 

@@ -1,4 +1,5 @@
 const prisma = require("../config/prisma");
+const AppError = require("../utils/AppError");
 
 const appointmentInclude = {
   users: {
@@ -274,7 +275,7 @@ const Appointment = {
 
     const updateData = toAppointmentData(data);
     if (Object.keys(updateData).length === 0) {
-      throw new Error("No fields to update");
+      throw new AppError("Không có trường nào để cập nhật", 400);
     }
 
     try {

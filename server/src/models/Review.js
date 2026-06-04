@@ -212,18 +212,24 @@ const Review = {
     return await this.update(id, { status });
   },
 
-  async getByService(serviceId) {
+  async getByService(serviceId, options = {}) {
     const rows = await prisma.reviews.findMany({
-      where: { service_id: Number(serviceId) },
+      where: {
+        service_id: Number(serviceId),
+        ...(options.onlyApproved ? { status: "approved" } : {}),
+      },
       include: reviewInclude,
       orderBy: { created_at: "desc" },
     });
     return rows.map(toReviewResponse);
   },
 
-  async getByStaff(staffId) {
+  async getByStaff(staffId, options = {}) {
     const rows = await prisma.reviews.findMany({
-      where: { staff_id: Number(staffId) },
+      where: {
+        staff_id: Number(staffId),
+        ...(options.onlyApproved ? { status: "approved" } : {}),
+      },
       include: reviewInclude,
       orderBy: { created_at: "desc" },
     });

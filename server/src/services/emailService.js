@@ -1,24 +1,35 @@
 const nodemailer = require("nodemailer");
+const AppError = require("../utils/AppError");
 
-// Tạo transporter với cấu hình từ environment variables
-const transporter = nodemailer.createTransport({
-  host: process.env.EMAIL_HOST || "smtp.gmail.com",
-  port: process.env.EMAIL_PORT || 587,
-  secure: false, // true cho port 465, false cho các port khác
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASSWORD,
-  },
-});
+let transporter = null;
 
-// Verify connection configuration
-transporter.verify(function (error, success) {
-  if (error) {
-    console.log("Email service error:", error);
-  } else {
-    console.log("Email service is ready to send messages");
+const getEmailPassword = () => {
+  return process.env.EMAIL_PASSWORD || process.env.EMAIL_PASS;
+};
+
+const hasEmailConfig = () => {
+  return Boolean(process.env.EMAIL_HOST && process.env.EMAIL_USER && getEmailPassword());
+};
+
+const getTransporter = () => {
+  if (!hasEmailConfig()) {
+    throw new AppError("Dịch vụ email chưa được cấu hình", 500);
   }
-});
+
+  if (!transporter) {
+    transporter = nodemailer.createTransport({
+      host: process.env.EMAIL_HOST,
+      port: Number(process.env.EMAIL_PORT) || 587,
+      secure: process.env.EMAIL_SECURE === "true",
+      auth: {
+        user: process.env.EMAIL_USER,
+        pass: getEmailPassword(),
+      },
+    });
+  }
+
+  return transporter;
+};
 
 exports.sendPasswordResetEmail = async (to, resetToken, userName) => {
   try {
@@ -87,12 +98,14 @@ exports.sendPasswordResetEmail = async (to, resetToken, userName) => {
       `,
     };
 
-    const info = await transporter.sendMail(mailOptions);
-    console.log("Password reset email sent:", info.messageId);
+    const info = await getTransporter().sendMail(mailOptions);
     return info;
   } catch (error) {
-    console.error("Error sending email:", error);
-    throw new Error("Không thể gửi email. Vui lòng thử lại sau.");
+    if (error instanceof AppError) {
+      throw error;
+    }
+
+    throw new AppError("Không thể gửi email. Vui lòng thử lại sau.", 500);
   }
 };
 
